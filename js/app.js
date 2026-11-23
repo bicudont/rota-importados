@@ -433,7 +433,10 @@
   /* ---------- Busca: mesmo filtro do catálogo + sugestões ---------- */
   const input = $("#search"), suggest = $("#suggest");
   let sugIdx = -1, sugList = [];
-  const textoBusca = (p) => norm(`${p.nome} ${p.marca} ${p.sku} ${p.tipo} ${p.sub} ${p.descricao} ${catName(p.categoria)}`);
+  const textoBusca = (p) => p._busca || (p._busca = norm(`${p.nome} ${p.marca} ${p.sku} ${p.tipo} ${p.sub} ${p.descricao} ${catName(p.categoria)}`));
+  // Termo normalizado com cache (o mesmo termo é comparado com todos os produtos)
+  let qCache = [null, ""];
+  const qNorm = (t) => (t === qCache[0] ? qCache[1] : (qCache = [t, norm(t)])[1]);
 
   function fecharSugestoes() {
     suggest.hidden = true;
@@ -444,7 +447,7 @@
 
   function mostrarSugestoes() {
     const termo = input.value.trim();
-    const q = norm(termo);
+    const q = qNorm(termo);
     if (q.length < 2) return fecharSugestoes();
     const todos = PRODUTOS.filter((p) => textoBusca(p).includes(q));
     sugList = todos.slice(0, 6);
@@ -472,15 +475,20 @@
     input.setAttribute("aria-activedescendant", "sug-" + sugIdx);
   }
 
+  let tBusca = 0;
   input.addEventListener("input", () => {
-    // Na listagem, a busca filtra na hora (como antes); nas outras páginas, só mostra sugestões
-    if (VIEW === "catalogo") {
-      state.q = input.value.trim();
-      state.limite = PAGE;
-      render();
-      syncURL();
-    }
-    mostrarSugestoes();
+    // Espera uma pausa curta na digitação antes de filtrar (evita travar no celular)
+    clearTimeout(tBusca);
+    tBusca = setTimeout(() => {
+      // Na listagem, a busca filtra a lista; nas outras páginas, só mostra sugestões
+      if (VIEW === "catalogo" && state.q !== input.value.trim()) {
+        state.q = input.value.trim();
+        state.limite = PAGE;
+        render();
+        syncURL();
+      }
+      mostrarSugestoes();
+    }, 220);
   });
   input.addEventListener("focus", mostrarSugestoes);
   input.addEventListener("keydown", (e) => {
@@ -502,7 +510,7 @@
 
   /* ---------- Listagem: filtros, ordenação e contagem ---------- */
   const matches = (p, o, ignorar) => {
-    const q = norm(o.q);
+    const q = qNorm(o.q);
     return (
       (ignorar === "cat" || o.cat === "todos" || p.categoria === o.cat) &&
       (ignorar === "cat" || ignorar === "sub" || !o.sub || p.sub === o.sub) &&
@@ -534,25 +542,41 @@
   }
 
   function renderFiltros() {
-    const conta = (ign, f) => PRODUTOS.filter((p) => matches(p, state, ign) && f(p)).length;
+    // Conta por grupo numa passada só: { total, por: Map(chave -> quantidade) }
+    const cache = {};
+    const grupo = (ign, chave) => {
+      if (cache[ign]) return cache[ign];
+      const por = new Map();
+      let total = 0;
+      for (const p of PRODUTOS) if (matches(p, state, ign)) { total++; const k = chave(p); por.set(k, (por.get(k) || 0) + 1); }
+      return (cache[ign] = { total, por });
+    };
+    const gCat = grupo("cat", (p) => p.categoria), gSub = grupo("sub", (p) => p.sub), gMarca = grupo("marca", (p) => p.marca);
+    const conta = (ign, f) => {
+      // Compatível com as chamadas abaixo: f é "todos" ou uma chave do grupo
+      if (ign === "cat") return f === true ? gCat.total : gCat.por.get(f) || 0;
+      if (ign === "sub") return f === true ? gSub.total : gSub.por.get(f) || 0;
+      if (ign === "marca") return f === true ? gMarca.total : gMarca.por.get(f) || 0;
+      return grupo("disp", (p) => !esgotado(p)).por.get(true) || 0;
+    };
     const opcao = (name, value, label, n, on) =>
       `<label class="fopt${n ? "" : " fopt--zero"}"><input type="radio" name="${name}" value="${esc(value)}"${on ? " checked" : ""} /><span>${esc(label)}</span><small>${n}</small></label>`;
 
-    $("#fCats").innerHTML = deptos.map((c) => opcao("fcat", c.id, c.nome, conta("cat", (p) => c.id === "todos" || p.categoria === c.id), state.cat === c.id)).join("");
+    $("#fCats").innerHTML = deptos.map((c) => opcao("fcat", c.id, c.nome, conta("cat", c.id === "todos" ? true : c.id), state.cat === c.id)).join("");
     // Subcategorias: só dentro de um departamento que tenha produtos com subcategoria
     const subs = subsDoDepto(state.cat);
     $("#fSubsBox").hidden = !subs.length;
     $("#fSubs").innerHTML = subs.length
-      ? opcao("fsub", "", "Todas", conta("sub", () => true), !state.sub) + subs.map((s) => opcao("fsub", s, s, conta("sub", (p) => p.sub === s), state.sub === s)).join("")
+      ? opcao("fsub", "", "Todas", conta("sub", true), !state.sub) + subs.map((s) => opcao("fsub", s, s, conta("sub", s), state.sub === s)).join("")
       : "";
     $("#fMarcasBox").hidden = marcas.length < 2;
     $("#fMarcas").innerHTML =
-      opcao("fmarca", "", "Todas as marcas", conta("marca", () => true), !state.marca) +
-      marcas.map((m) => opcao("fmarca", m, m, conta("marca", (p) => p.marca === m), state.marca === m)).join("");
+      opcao("fmarca", "", "Todas as marcas", conta("marca", true), !state.marca) +
+      marcas.map((m) => opcao("fmarca", m, m, conta("marca", m), state.marca === m)).join("");
     aplicarBuscaMarca();
     $("#fDispBox").hidden = !temEstoque;
     $("#fDisp").checked = state.disp;
-    $("#fDispN").textContent = conta("disp", (p) => !esgotado(p));
+    $("#fDispN").textContent = conta("disp");
 
     // Filtros ativos (com botão para remover cada um)
     const ativos = [];
@@ -577,7 +601,7 @@
     let visiveis = 0;
     $("#fMarcas").querySelectorAll(".fopt").forEach((l) => {
       const inp = l.querySelector("input");
-      const ok = !q || inp.value === "" || inp.checked || norm(inp.value).includes(q);
+      const ok = !q || inp.value === "" || inp.checked || (inp._n || (inp._n = norm(inp.value))).includes(q);
       l.hidden = !ok;
       if (ok && inp.value) visiveis++;
     });
