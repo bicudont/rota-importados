@@ -901,7 +901,7 @@
         <h3 style="margin-top:6px" id="nEnviosTit">Fretes e rastreio</h3>
         <p class="muted small" style="margin-top:-8px">O que a loja pagou em cada envio (sai do lucro) e o código de rastreio. Pode adicionar quantos envios precisar.</p>
         <div id="nEnvios"></div>
-        <datalist id="transportadoras"><option>Correios</option><option>Correios SEDEX</option><option>Correios PAC</option><option>Jadlog</option><option>Loggi</option><option>Azul Cargo</option><option>Transportadora</option><option>Motoboy</option><option>Retirada na loja</option></datalist>
+        <datalist id="transportadoras"><option>SPX</option><option>Correios</option><option>Correios SEDEX</option><option>Correios PAC</option><option>Jadlog</option><option>Loggi</option><option>Azul Cargo</option><option>Transportadora</option><option>Motoboy</option><option>Retirada na loja</option></datalist>
         <button type="button" class="btn btn--sm" id="nEnvAdd" style="justify-self:start">🚚 + Adicionar frete</button>
         <div class="lucro" id="nLucro"></div>
 
@@ -1336,7 +1336,8 @@
         c.semCusto ? `<div class="small" style="color:var(--warn)">⚠️ ${c.semCusto} item(ns) sem custo informado: o lucro real é menor.</div>` : "",
       ].join("");
     }
-    const linkRastreio = (cod) => `https://www.17track.net/pt/track?nums=${encodeURIComponent(cod)}`;
+    // Link de rastreio dos envios (SPX): https://spx.com.br/track?CODIGO
+    const linkRastreio = (cod) => `https://spx.com.br/track?${encodeURIComponent(String(cod).trim())}`;
     function enviosHTML(p) {
       const env = p.envios || [];
       if (!env.length) return "";
@@ -1627,7 +1628,8 @@
         `*Total${p.moeda === "USD" ? "" : " no Pix"}: ${m(total)}*${consulta ? " + itens sob consulta" : ""}`,
         cartao ? `No cartão: ${brl(cartao)}${n > 1 ? ` em até ${n}x de ${brl(Math.round((cartao / n) * 100) / 100)}` : ""}` : null,
         "",
-        ...(p.envios || []).filter((e) => e.codigo).map((e) => `🚚 *Rastreio${e.transportadora ? " " + e.transportadora : ""}:* ${e.codigo}`),
+        ...(p.envios || []).filter((e) => e.codigo).map((e) => `🚚 *Rastreio${e.transportadora ? " " + e.transportadora : ""}:* ${e.codigo}
+${linkRastreio(e.codigo)}`),
         "",
         "Pode confirmar se está tudo certo? 😊",
       ].filter((l) => l !== null);
