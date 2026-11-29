@@ -1620,7 +1620,7 @@
         enderecoTxt(c) ? `*${c.rua ? "Endereço" : "Cidade"}:* ${enderecoTxt(c)}` : null,
         "",
         "*Itens:*",
-        ...p.itens.map((i) => `• ${i.q}x ${i.nome}${i.variacao ? ` (${i.variacao})` : ""} — ${i.preco == null ? "sob consulta" : m(i.preco * i.q)}`),
+        ...p.itens.map((i) => `• ${i.q}x ${i.nome}${i.variacao ? ` (${i.variacao})` : ""} — ${i.preco == null ? "sob consulta" : `${m(i.preco)} un.${i.q > 1 ? ` · total ${m(i.preco * i.q)}` : ""}`}`),
         "",
         p.frete || p.desconto ? `Subtotal: ${m(sub)}` : null,
         p.frete ? `Frete / entrega: ${m(p.frete)}` : null,

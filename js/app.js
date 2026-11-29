@@ -190,6 +190,8 @@
       ? curto ? `ou ${CARTAO.n}x de ${fmt(parcela(v))} no cartão` : `ou ${fmt(noCartao(v))} no cartão em até ${CARTAO.n}x de ${fmt(parcela(v))}`
       : `ou ${fmt(noCartao(v))} no cartão`;
   // Preço de varejo (sem câmbio de varejo configurado, igual ao atacado)
+  // Orçamento: valor unitário sempre; com mais de 1 unidade, também o total da linha
+  const unTotal = (v, q) => `${fmt(v)} un.${q > 1 ? ` · total ${fmt(v * q)}` : ""}`;
   const varejo = (p) => (p.precoVarejo != null ? p.precoVarejo : p.preco);
   const catName = (id) => (CATS.find((c) => c.id === id) || {}).nome || "";
   // Subcategorias de um departamento: as que têm produtos, na ordem criada no painel
@@ -943,8 +945,8 @@
         out
           ? `Olá! O produto *${p.nome}*${skuTxt(p)} vai voltar ao estoque?`
           : `Olá, ${S.nome}! Quero comprar:\n\n• ${q}x *${p.nome}*${v ? ` (${v})` : ""}${skuTxt(p)}${p.preco ? `
-   Atacado: ${fmt(p.preco * q)} no Pix
-   Varejo: ${fmt(varejo(p) * q)} no Pix (cartão: ${cartaoResumo(varejo(p) * q)})` : ""}\n\nPodemos combinar pagamento e entrega?`
+   Atacado: ${unTotal(p.preco, q)} no Pix
+   Varejo: ${unTotal(varejo(p), q)} no Pix (cartão: ${cartaoResumo(varejo(p) * q)})` : ""}\n\nPodemos combinar pagamento e entrega?`
       );
     };
     updBuy();
@@ -1169,8 +1171,9 @@
     const cli = { nome: String(f.get("nome") || "").trim(), cidade: String(f.get("cidade") || "").trim() };
     const lines = cart.map((i) => {
       const p = byId(i.id);
-      return `• ${i.q}x *${p.nome}*${i.v ? ` (${i.v})` : ""}${skuTxt(p)} — ${p.preco == null ? "sob consulta" : `
-   Atacado: ${fmt(p.preco * i.q)} · Varejo: ${fmt(varejo(p) * i.q)}`}`;
+      return `• ${i.q}x *${p.nome}*${i.v ? ` (${i.v})` : ""}${skuTxt(p)}${p.preco == null ? " — sob consulta" : `
+   Atacado: ${unTotal(p.preco, i.q)}
+   Varejo: ${unTotal(varejo(p), i.q)}`}`;
     });
     const msg = [
       `🛒 *Novo pedido — ${S.nome}*`,
