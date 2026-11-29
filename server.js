@@ -1203,13 +1203,13 @@ function gravarPedido(d, origem) {
     const custos = lerJSON(F.custos, {});
     for (const i of itens) i.custo = i.sku && typeof custos[i.sku] === "number" ? custos[i.sku] : null;
   }
-  const PRIMEIRO_PEDIDO = 300;
+  const PRIMEIRO_PEDIDO = 1717;
   // Carrinho do site: só nome e cidade, opcionais. Pedido lançado no painel: dados completos.
   const c = d.cliente && typeof d.cliente === "object" ? d.cliente : {};
   const cliente = origem === "painel" ? limparCliente(c) : { nome: texto(c.nome, 120), cidade: texto(c.cidade, 100) };
   const pedidos = lerJSON(F.pedidos, []);
   const pedido = {
-    // Numeração a partir de 300 (pedido #300, #301...); se já houver número maior, continua dele
+    // Numeração a partir de 1717 (pedido #1717, #1718...); se já houver número maior, continua dele
     id: Math.max(PRIMEIRO_PEDIDO, pedidos.reduce((m, p) => Math.max(m, p.id || 0), 0) + 1),
     data: new Date().toISOString(),
     origem,
