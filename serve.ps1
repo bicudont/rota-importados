@@ -10,6 +10,7 @@ while ($l.IsListening) {
   $ctx = $l.GetContext()
   $path = [Uri]::UnescapeDataString($ctx.Request.Url.AbsolutePath.TrimStart('/'))
   if ($path -eq "") { $path = "index.html" }
+  if ($path -eq "grupo-vip" -or $path -eq "grupo-vip/") { $path = "grupo-vip.html" }
   $file = Join-Path $root $path
   if ((Test-Path $file -PathType Leaf) -and ([IO.Path]::GetFullPath($file).StartsWith($root))) {
     $bytes = [IO.File]::ReadAllBytes($file)
