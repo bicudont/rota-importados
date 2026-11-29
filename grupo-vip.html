@@ -79,6 +79,12 @@
     .hero__sub { margin: 16px 0 28px; font-size: clamp(1.02rem, 2.4vw, 1.18rem); color: var(--on-dark); max-width: 520px; }
     .hero__sub b { color: #fff; }
     .hero .cta-note { color: var(--on-dark); }
+    /* QR code: só no computador (no celular o botão já abre o WhatsApp) */
+    .qr { display: none; align-items: center; gap: 16px; margin-top: 26px; padding: 12px 18px 12px 12px; border-radius: 16px; background: rgba(255, 255, 255, .07); border: 1px solid rgba(255, 255, 255, .14); max-width: 420px; }
+    .qr img { width: 120px; height: 120px; background: #fff; padding: 8px; border-radius: 10px; flex: none; }
+    .qr p { color: var(--on-dark); font-size: .9rem; text-align: left; }
+    .qr b { color: #fff; display: block; margin-bottom: 2px; }
+    @media (min-width: 880px) and (hover: hover) { .qr { display: flex; } }
 
     /* Mockup de celular com mensagens */
     .phone {
@@ -209,6 +215,10 @@
             <span><svg aria-hidden="true"><use href="#i-check"/></svg> 100% gratuito</span>
             <span><svg aria-hidden="true"><use href="#i-check"/></svg> Sem spam</span>
             <span><svg aria-hidden="true"><use href="#i-check"/></svg> Saia quando quiser</span>
+          </div>
+          <div class="qr">
+            <img src="/img/grupo-vip-qr.png?v=2" alt="QR code para entrar no Grupo VIP pelo WhatsApp" width="120" height="120" />
+            <p><b>Está no computador?</b>Aponte a câmera do celular para o QR code e entre direto pelo WhatsApp.</p>
           </div>
         </div>
 
@@ -345,7 +355,7 @@
     <a class="cta js-join" href="#" data-local="barra-fixa"><svg aria-hidden="true"><use href="#i-whats"/></svg> Entrar no Grupo VIP grátis</a>
   </div>
 
-  <script src="/js/config.js?v=vip1"></script>
+  <script src="/js/config.js?v=vip2"></script>
   <script>
     (function () {
       var S = window.STORE || {};
