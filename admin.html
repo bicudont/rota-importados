@@ -2741,6 +2741,7 @@ ${linkRastreio(e.codigo)}`),
       const emReal = $("#dOfMoeda").value === "BRL";
       $("#dOfMoedaHint").textContent = emReal ? "R$: valor fixo no Pix, não muda com o dólar." : "US$: o valor em reais acompanha a cotação.";
       $("#dOfLimpar").hidden = !o;
+      if ($("#dOfIni").validity.badInput || $("#dOfFim").validity.badInput) { el.textContent = "⚠️ Data inválida ou incompleta (ex.: 31/11 não existe). Escolha pelo calendário."; est.hidden = true; return; }
       if (!o || o.price == null) { el.textContent = o ? "Informe o preço da oferta." : ""; est.hidden = true; return; }
       if (!(o.price > 0)) { el.textContent = "Preço inválido. Use apenas números, ex.: 39,90"; est.hidden = true; return; }
       const p = { price: normal, promo: o };
@@ -2816,6 +2817,8 @@ ${linkRastreio(e.codigo)}`),
       const preco = numOuNull($("#dPreco").value), estoque = numOuNull($("#dEstoque").value);
       if (preco != null && !(preco >= 0)) return toast("Preço inválido. Use apenas números, ex.: 49,90", true);
       if (estoque != null && !(Number.isInteger(estoque) && estoque >= 0)) return toast("Estoque inválido. Use um número inteiro.", true);
+      // Data impossível ou incompleta digitada (ex.: 31/11): o navegador deixa o campo vazio sem avisar
+      for (const [s, nome] of [["#dOfIni", "Começa em"], ["#dOfFim", "Termina em"]]) if ($(s).validity.badInput) return toast(`Oferta: a data em “${nome}” não existe ou está incompleta (ex.: novembro só tem 30 dias). Escolha pelo calendário.`, true), $(s).focus();
       const promo = promoDoForm();
       if (promo) {
         if (!(promo.price > 0)) return toast("Oferta: informe o preço da oferta (ex.: 39,90) ou clique em “Remover oferta”.", true), $("#dOfPreco").focus();
