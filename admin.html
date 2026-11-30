@@ -439,10 +439,17 @@
         <div class="head"><h1>Resultados</h1>
           <select class="field" id="rPeriodo" aria-label="Período" style="width:auto">
             <option value="7">Últimos 7 dias</option><option value="30" selected>Últimos 30 dias</option><option value="90">Últimos 90 dias</option>
-            <option value="mes">Este mês</option><option value="mesant">Mês passado</option><option value="ano">Este ano</option><option value="tudo">Desde o início</option>
+            <option value="mes">Este mês</option><option value="mesant">Mês passado</option><option value="ano">Este ano</option><option value="anoant">Ano passado</option><option value="tudo">Desde o início</option><option value="pers">Datas escolhidas</option>
           </select>
         </div>
-        <p class="muted small" style="margin:-8px 0 14px" id="rNota"></p>
+        <div class="toolbar" style="flex-wrap:wrap;gap:8px;align-items:center;margin:-6px 0 12px">
+          <label class="small">De <input class="field" type="date" id="rDe" style="width:auto" /></label>
+          <label class="small">até <input class="field" type="date" id="rAte" style="width:auto" /></label>
+          <span style="flex:1"></span>
+          <button class="btn btn--sm" id="rCsvPed" title="Uma linha por pedido, com cliente, valores, custos, lucro e rastreio">⬇️ Pedidos (planilha)</button>
+          <button class="btn btn--sm" id="rCsvItens" title="Uma linha por item vendido, com marca, departamento, custo e lucro">⬇️ Itens vendidos (planilha)</button>
+        </div>
+        <p class="muted small" style="margin:-4px 0 14px" id="rNota"></p>
         <div class="stats" id="rKpis"></div>
         <div class="card viz">
           <div class="viz__head"><h2>Faturamento e lucro</h2><div class="viz__leg"><span><i style="background:var(--s1)"></i>Faturamento</span><span><i style="background:var(--s2)"></i>Lucro</span></div></div>
@@ -452,6 +459,21 @@
         <div class="grid2 viz2">
           <div class="card viz"><div class="viz__head"><h2>Itens mais vendidos</h2><span class="muted small">por quantidade</span></div><div id="rItens" class="viz__plot"></div></div>
           <div class="card viz"><div class="viz__head"><h2>Produtos que mais dão lucro</h2><span class="muted small">preço − custo, sem frete</span></div><div id="rLucroItens" class="viz__plot"></div></div>
+        </div>
+        <div class="card viz" style="margin-top:16px">
+          <div class="viz__head"><h2>Detalhamento</h2>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+              <select class="field" id="rDim" aria-label="Agrupar por" style="width:auto">
+                <option value="setor">Por departamento</option><option value="sub">Por subcategoria</option><option value="marca">Por marca</option><option value="produto">Por produto</option>
+                <option value="cliente">Por cliente</option><option value="cidade">Por cidade</option><option value="estado">Por estado</option><option value="pais">Por país</option>
+                <option value="semana">Por dia da semana</option><option value="hora">Por hora do dia</option><option value="dia">Por dia</option><option value="mes">Por mês</option>
+                <option value="situacao">Por situação</option><option value="origem">Por origem (site / painel)</option><option value="moeda">Por moeda</option><option value="transp">Por transportadora</option>
+              </select>
+              <button class="btn btn--sm" id="rDimCsv">⬇️ Esta tabela</button>
+            </div>
+          </div>
+          <p class="muted small" id="rDimNota" style="margin:0 0 8px"></p>
+          <div class="viz__tab" style="margin-top:0;overflow-x:auto"><div id="rDimTab"></div></div>
         </div>
         <div class="viz-tip" id="vizTip" role="tooltip" hidden></div>
       </section>
@@ -1735,16 +1757,30 @@ ${linkRastreio(e.codigo)}`),
     /* ---------- Resultados: faturamento, lucro e itens preferidos ---------- */
     const DIA = 864e5;
     const inicioDia = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
-    function periodoRes() {
-      const v = $("#rPeriodo").value, hoje = inicioDia(new Date()), amanha = new Date(+hoje + DIA);
+    const isoDia = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    const deIso = (s) => { const [a, m, d] = String(s || "").split("-").map(Number); return a && m && d ? new Date(a, m - 1, d) : null; };
+    function periodoPreset(v) {
+      const hoje = inicioDia(new Date()), amanha = new Date(+hoje + DIA);
       if (v === "mes") return [new Date(hoje.getFullYear(), hoje.getMonth(), 1), amanha];
       if (v === "mesant") return [new Date(hoje.getFullYear(), hoje.getMonth() - 1, 1), new Date(hoje.getFullYear(), hoje.getMonth(), 1)];
       if (v === "ano") return [new Date(hoje.getFullYear(), 0, 1), amanha];
+      if (v === "anoant") return [new Date(hoje.getFullYear() - 1, 0, 1), new Date(hoje.getFullYear(), 0, 1)];
       if (v === "tudo") {
         const t = D.pedidos.reduce((m, p) => Math.min(m, +new Date(p.data)), +hoje);
         return [inicioDia(new Date(t)), amanha];
       }
       return [new Date(+amanha - Number(v) * DIA), amanha];
+    }
+    // Período escolhido: atalho do menu (preenche as datas) ou datas digitadas ("Datas escolhidas")
+    function periodoRes() {
+      const v = $("#rPeriodo").value;
+      if (v === "pers") {
+        let a = deIso($("#rDe").value), b = deIso($("#rAte").value);
+        if (a && b) { if (b < a) [a, b] = [b, a]; return [a, new Date(b.getFullYear(), b.getMonth(), b.getDate() + 1)]; }
+      }
+      const [ini, fim] = periodoPreset(v === "pers" ? "30" : v);
+      $("#rDe").value = isoDia(ini); $("#rAte").value = isoDia(new Date(+fim - 1));
+      return [ini, fim];
     }
     const fmtCurto = (v) => { const a = Math.abs(v), s = v < 0 ? "−" : ""; return a >= 1e6 ? `${s}R$ ${(a / 1e6).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} mi` : a >= 1e3 ? `${s}R$ ${(a / 1e3).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} mil` : `${s}R$ ${Math.round(a)}`; };
     // Barra com só a ponta de dados arredondada (4px), presa à linha de base
@@ -1764,30 +1800,203 @@ ${linkRastreio(e.codigo)}`),
     const passoBonito = (bruto) => { const p = Math.pow(10, Math.floor(Math.log10(bruto || 1))), f = bruto / p; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * p; };
     const tipAttr = (html) => `data-tip="${esc(html)}" tabindex="0"`;
 
+    const pedsVenda = (ini, fim) => {
+      const venda = new Set(ST().filter((s) => s.venda !== false).map((s) => s.id));
+      return D.pedidos.filter((p) => { const t = new Date(p.data); return t >= ini && t < fim && venda.has(stDe(p).id); });
+    };
+    // Cliente = telefone (só dígitos) ou, sem telefone, o nome
+    const chaveCli = (p) => { const c = p.cliente || {}; return String(c.telefone || "").replace(/\D/g, "") || semAc(c.nome || "") || "#" + p.id; };
+    function resumoPeriodo(peds) {
+      const contas = peds.map((p) => ({ p, c: contaPedido(p) }));
+      const soma = (f) => contas.reduce((s, x) => s + (f(x) || 0), 0);
+      const fat = soma((x) => x.c.receita), lucro = soma((x) => x.c.lucro);
+      return {
+        contas, fat, lucro, n: peds.length,
+        cItens: soma((x) => x.c.custoItens), cFrete: soma((x) => x.c.custoFrete),
+        un: peds.reduce((s, p) => s + p.itens.reduce((t, i) => t + (i.q || 0), 0), 0),
+        cli: new Set(peds.map(chaveCli)).size,
+        semCusto: contas.filter((x) => x.c.semCusto).length,
+      };
+    }
     function renderResultados() {
       if (!D) return;
       const [ini, fim] = periodoRes();
-      const venda = new Set(ST().filter((s) => s.venda !== false).map((s) => s.id));
-      const peds = D.pedidos.filter((p) => { const t = new Date(p.data); return t >= ini && t < fim && venda.has(stDe(p).id); });
-      const contas = peds.map((p) => ({ p, c: contaPedido(p) }));
-      const soma = (f) => contas.reduce((s, x) => s + (f(x) || 0), 0);
-      const fat = soma((x) => x.c.receita), lucro = soma((x) => x.c.lucro), cItens = soma((x) => x.c.custoItens), cFrete = soma((x) => x.c.custoFrete);
-      const semCusto = contas.filter((x) => x.c.semCusto).length;
+      const peds = pedsVenda(ini, fim);
+      const r = resumoPeriodo(peds), { contas, fat, lucro } = r;
+      // Período anterior, do mesmo tamanho, para comparar
+      const ant = resumoPeriodo(pedsVenda(new Date(+ini - (fim - ini)), ini));
+      const comp = (a, b) => { if (!b) return ""; const d = (a - b) / Math.abs(b); return ` <span style="color:var(${d >= 0 ? "--ok" : "--err"})">${d >= 0 ? "▲" : "▼"} ${Math.abs(Math.round(d * 100))}%</span>`; };
+      // Clientes novos x que já tinham comprado antes do período
+      const antes = new Set(pedsVenda(new Date(0), ini).map(chaveCli));
+      const cliPer = new Map();
+      for (const p of peds) { const k = chaveCli(p); cliPer.set(k, (cliPer.get(k) || 0) + 1); }
+      const voltaram = [...cliPer.keys()].filter((k) => antes.has(k) || cliPer.get(k) > 1).length;
+      const freteCob = peds.reduce((s, p) => s + (p.frete || 0) * (p.moeda === "USD" ? ((cot("pix") || cot("efetivo") || {}).rate || 0) : 1), 0);
+      const desc = peds.reduce((s, p) => s + (p.desconto || 0) * (p.moeda === "USD" ? ((cot("pix") || cot("efetivo") || {}).rate || 0) : 1), 0);
+      const site = peds.filter((p) => p.origem !== "painel").length;
       const fora = ST().filter((s) => s.venda === false).map((s) => "“" + s.nome + "”");
-      $("#rNota").innerHTML = `Conta os pedidos de ${dataBR(ini.toISOString())} a ${dataBR(new Date(+fim - 1).toISOString())}${fora.length ? `, menos as situações ${esc(fora.join(", "))}` : ""} (ajuste em Pedidos → ⚙️ Situações). Lucro = recebido − custo dos produtos − frete pago.`
+      $("#rNota").innerHTML = `Conta os pedidos de ${dataBR(ini.toISOString())} a ${dataBR(new Date(+fim - 1).toISOString())}${fora.length ? `, menos as situações ${esc(fora.join(", "))}` : ""} (ajuste em Pedidos → ⚙️ Situações). Lucro = recebido − custo dos produtos − frete pago. ▲▼ = comparado aos ${Math.round((fim - ini) / DIA)} dias anteriores.`
         + (contas.some((x) => x.c.usd) ? " Pedidos em US$ são convertidos pela cotação Pix atual." : "");
       const tile = (v, t, sub, cor) => `<div class="stat" style="cursor:default"><b${cor ? ` style="color:var(${cor})"` : ""}>${v}</b><span>${t}</span>${sub ? `<small>${sub}</small>` : ""}</div>`;
+      const nf = (v) => v.toLocaleString("pt-BR");
       $("#rKpis").innerHTML = [
-        tile(brl(fat), "Faturamento"),
-        tile(brl(lucro), "Lucro", fat ? `margem de ${Math.round((lucro / fat) * 100)}%` : "", lucro < 0 ? "--err" : "--ok"),
-        tile(brl(cItens), "Custo dos produtos"),
-        tile(brl(cFrete), "Custo de frete"),
-        tile(peds.length.toLocaleString("pt-BR"), "Pedidos", peds.length ? "ticket médio " + brl(fat / peds.length) : ""),
-        semCusto ? tile(semCusto, "Pedidos com item sem custo", "o lucro real é menor", "--warn") : "",
+        tile(brl(fat), "Faturamento", "antes " + brl(ant.fat) + comp(fat, ant.fat)),
+        tile(brl(lucro), "Lucro", (fat ? `margem de ${Math.round((lucro / fat) * 100)}%` : "") + comp(lucro, ant.lucro), lucro < 0 ? "--err" : "--ok"),
+        tile(nf(r.n), "Pedidos", "antes " + nf(ant.n) + comp(r.n, ant.n)),
+        tile(r.n ? brl(fat / r.n) : "—", "Ticket médio", ant.n ? "antes " + brl(ant.fat / ant.n) + comp(fat / (r.n || 1), ant.fat / ant.n) : ""),
+        tile(r.n ? brl(lucro / r.n) : "—", "Lucro médio por pedido"),
+        tile(nf(r.un), "Unidades vendidas", r.n ? `${(r.un / r.n).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} por pedido` + comp(r.un, ant.un) : ""),
+        tile(nf(r.cli), "Clientes", r.cli ? `${r.cli - voltaram} novos · ${voltaram} voltaram` : ""),
+        tile(brl(r.cItens), "Custo dos produtos"),
+        tile(brl(r.cFrete), "Custo de frete", freteCob ? "cobrado dos clientes " + brl(freteCob) : ""),
+        desc ? tile(brl(desc), "Descontos dados") : "",
+        tile(r.n ? Math.round((site / r.n) * 100) + "%" : "—", "Pedidos pelo site", `${site} site · ${r.n - site} painel`),
+        r.semCusto ? tile(r.semCusto, "Pedidos com item sem custo", "o lucro real é menor", "--warn") : "",
       ].join("");
       graficoTempo(contas, ini, fim);
       graficoItens(peds);
+      renderDetalhe(peds);
     }
+
+    /* Detalhamento: agrupa os pedidos (ou os itens) pela dimensão escolhida */
+    const DIAS_SEM = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
+    const MESES_L = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+    const taxaPed = (p) => (p.moeda === "USD" ? ((cot("pix") || cot("efetivo") || {}).rate || 0) : 1);
+    let detOrd = { k: "fat", desc: true }, detLinhas = [], detCols = [];
+    function renderDetalhe(peds) {
+      const dim = $("#rDim").value, porItem = ["setor", "sub", "marca", "produto"].includes(dim);
+      const idx = new Map(PROD.map((p) => [p.sku, p]));
+      const g = new Map();
+      const add = (k, ordem, f) => { const a = g.get(k) || { nome: k, ordem, peds: new Set(), un: 0, fat: 0, lucro: 0, cust: 0, semCusto: 0, fatCusto: porItem ? 0 : null }; f(a); g.set(k, a); };
+      if (porItem) {
+        for (const p of peds) {
+          const tx = taxaPed(p);
+          for (const i of p.itens) {
+            const pr = i.sku ? idx.get(i.sku) : null;
+            const k = dim === "setor" ? (pr && pr.sector) || "Sem departamento" : dim === "sub" ? (pr ? `${pr.sector || "—"} › ${pr.subsector || "—"}` : "Sem cadastro") : dim === "marca" ? (pr && pr.brand) || "Sem marca" : i.nome + (i.sku ? ` [${i.sku}]` : "");
+            add(k, k, (a) => {
+              a.peds.add(p.id); a.un += i.q || 0; a.fat += (i.preco || 0) * i.q * tx;
+              if (i.custo != null) { a.cust += i.custo * i.q; if (i.preco != null) { a.lucro += (i.preco * tx - i.custo) * i.q; a.fatCusto += i.preco * tx * i.q; } } else a.semCusto += i.q;
+            });
+          }
+        }
+      } else {
+        for (const p of peds) {
+          const c = p.cliente || {}, d = new Date(p.data), cc = contaPedido(p);
+          let k, ordem;
+          if (dim === "cliente") { k = (c.nome || "Sem nome") + (c.telefone ? ` · ${c.telefone}` : ""); }
+          else if (dim === "cidade") k = c.cidade ? `${c.cidade}${c.estado ? "/" + c.estado : ""}` : "Sem cidade";
+          else if (dim === "estado") k = c.estado || "Sem estado";
+          else if (dim === "pais") k = c.pais || "Sem país";
+          else if (dim === "semana") { k = DIAS_SEM[d.getDay()]; ordem = (d.getDay() + 6) % 7; }
+          else if (dim === "hora") { k = String(d.getHours()).padStart(2, "0") + "h"; ordem = d.getHours(); }
+          else if (dim === "dia") { k = dataBR(p.data); ordem = +inicioDia(d); }
+          else if (dim === "mes") { k = `${MESES_L[d.getMonth()]}/${d.getFullYear()}`; ordem = d.getFullYear() * 12 + d.getMonth(); }
+          else if (dim === "situacao") k = stDe(p).nome;
+          else if (dim === "origem") k = p.origem === "painel" ? "Painel" : "Site";
+          else if (dim === "moeda") k = p.moeda === "USD" ? "US$" : "R$";
+          else k = [...new Set((p.envios || []).map((e) => e.transportadora || "Envio"))].join(" + ") || "Sem envio";
+          add(k, ordem == null ? k : ordem, (a) => {
+            a.peds.add(p.id); a.un += p.itens.reduce((s, i) => s + (i.q || 0), 0);
+            a.fat += cc.receita || 0; a.lucro += cc.lucro || 0; a.cust += cc.custoItens + cc.custoFrete; a.semCusto += cc.semCusto;
+          });
+        }
+      }
+      const totFat = [...g.values()].reduce((s, a) => s + a.fat, 0) || 1;
+      detLinhas = [...g.values()].map((a) => ({ nome: a.nome, ordem: a.ordem, n: a.peds.size, un: a.un, fat: a.fat, cust: a.cust, lucro: a.lucro, margem: a.fatCusto == null ? (a.fat ? a.lucro / a.fat : null) : a.fatCusto ? a.lucro / a.fatCusto : null, pct: a.fat / totFat, tk: a.peds.size ? a.fat / a.peds.size : 0, semCusto: a.semCusto }));
+      const rotDim = $("#rDim").selectedOptions[0].textContent.replace(/^Por /, "");
+      detCols = [
+        ["nome", rotDim[0].toUpperCase() + rotDim.slice(1), (l) => esc(l.nome), (l) => l.nome],
+        ["n", "Pedidos", (l) => l.n, (l) => l.n],
+        ["un", "Unidades", (l) => l.un, (l) => l.un],
+        ["fat", "Faturamento", (l) => brl(l.fat), (l) => l.fat],
+        ["pct", "% do fat.", (l) => (l.pct * 100).toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + "%", (l) => l.pct * 100],
+        ["tk", porItem ? "Fat. / pedido" : "Ticket médio", (l) => brl(l.tk), (l) => l.tk],
+        ["cust", porItem ? "Custo" : "Custo (prod. + frete)", (l) => brl(l.cust), (l) => l.cust],
+        ["lucro", "Lucro", (l) => `<span style="color:var(${l.lucro < 0 ? "--err" : "--ok"})">${brl(l.lucro)}</span>`, (l) => l.lucro],
+        ["margem", "Margem", (l) => (l.margem == null ? "—" : Math.round(l.margem * 100) + "%"), (l) => (l.margem == null ? "" : l.margem * 100)],
+        ["semCusto", porItem ? "Un. sem custo" : "Itens sem custo", (l) => l.semCusto || "", (l) => l.semCusto],
+      ];
+      $("#rDimNota").textContent = porItem
+        ? "Por item: faturamento = preço × quantidade (sem frete e desconto); lucro só dos itens com custo informado. Departamento, subcategoria e marca vêm do cadastro atual do produto (pelo código)."
+        : "Por pedido: faturamento = total recebido (com frete e desconto); lucro = recebido − custo dos produtos − frete pago.";
+      desenharDetalhe();
+    }
+    function desenharDetalhe() {
+      const col = detCols.find((c) => c[0] === detOrd.k) || detCols[3];
+      const v = (l) => (col[0] === "nome" ? l.ordem : col[3](l));
+      const lista = [...detLinhas].sort((a, b) => { const x = v(a), y = v(b); const r = typeof x === "string" || typeof y === "string" ? String(x).localeCompare(String(y), "pt-BR", { numeric: true }) : (x || 0) - (y || 0); return detOrd.desc ? -r : r; });
+      const MAX = 300;
+      $("#rDimTab").innerHTML = lista.length
+        ? `<table><thead><tr>${detCols.map((c) => `<th data-ord="${c[0]}" style="cursor:pointer;white-space:nowrap" title="Ordenar">${c[1]}${c[0] === detOrd.k ? (detOrd.desc ? " ▼" : " ▲") : ""}</th>`).join("")}</tr></thead><tbody>${lista.slice(0, MAX).map((l) => `<tr>${detCols.map((c) => `<td>${c[2](l)}</td>`).join("")}</tr>`).join("")}</tbody></table>${lista.length > MAX ? `<p class="muted small">Mostrando ${MAX} de ${lista.length} linhas. Baixe a tabela para ver todas.</p>` : ""}`
+        : `<div class="empty">Nenhuma venda neste período.</div>`;
+    }
+    $("#rDimTab").addEventListener("click", (e) => {
+      const th = e.target.closest("[data-ord]"); if (!th) return;
+      const k = th.dataset.ord;
+      detOrd = detOrd.k === k ? { k, desc: !detOrd.desc } : { k, desc: k !== "nome" };
+      desenharDetalhe();
+    });
+    $("#rDim").addEventListener("change", () => { detOrd = { k: "fat", desc: true }; renderResultados(); });
+
+    /* Planilhas (CSV com ; e vírgula decimal — abre direto no Excel) */
+    const csvCel = (v) => { const s = v == null ? "" : typeof v === "number" ? (Number.isInteger(v) ? String(v) : v.toFixed(2).replace(".", ",")) : String(v); return /[;"\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+    function baixarCSV(nome, cab, linhas) {
+      const txt = [cab, ...linhas].map((l) => l.map(csvCel).join(";")).join("\r\n");
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob(["﻿" + txt], { type: "text/csv;charset=utf-8" }));
+      a.download = nome; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    }
+    const nomeArq = (base) => { const [ini, fim] = periodoRes(); return `${base}-${isoDia(ini)}-a-${isoDia(new Date(+fim - 1))}.csv`; };
+    // Exporta TODOS os pedidos do período (inclusive cancelados), com a coluna "Conta nas vendas" para filtrar
+    const pedsPeriodoTodos = () => { const [ini, fim] = periodoRes(); return D.pedidos.filter((p) => { const t = new Date(p.data); return t >= ini && t < fim; }).sort((a, b) => new Date(a.data) - new Date(b.data)); };
+    const dataHora = (p) => { const d = new Date(p.data); return [isoDia(d).split("-").reverse().join("/"), `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`, DIAS_SEM[d.getDay()]]; };
+    $("#rCsvPed").addEventListener("click", () => {
+      const peds = pedsPeriodoTodos();
+      if (!peds.length) return toast("Nenhum pedido neste período.", true);
+      const anteriores = new Map();
+      for (const p of [...D.pedidos].sort((a, b) => new Date(a.data) - new Date(b.data))) { const k = chaveCli(p); anteriores.set(p.id, (anteriores.get(k) || 0) + 1); anteriores.set(k, (anteriores.get(k) || 0) + 1); }
+      baixarCSV(nomeArq("pedidos"),
+        ["Pedido", "Data", "Hora", "Dia da semana", "Situação", "Conta nas vendas", "Origem", "Moeda", "Cliente", "Telefone", "Documento", "Cidade", "Estado", "País", "CEP", "Nº da compra do cliente", "Itens (linhas)", "Unidades", "Subtotal", "Frete cobrado", "Desconto", "Total", "Recebido R$", "Custo produtos R$", "Custo frete R$", "Lucro R$", "Margem %", "Itens sem custo", "Transportadora", "Rastreio", "Produtos", "Anotação"],
+        peds.map((p) => {
+          const c = p.cliente || {}, cc = contaPedido(p), s = stDe(p), env = p.envios || [];
+          return [p.id, ...dataHora(p), s.nome, s.venda === false ? "Não" : "Sim", p.origem === "painel" ? "Painel" : "Site", p.moeda === "USD" ? "US$" : "R$",
+            c.nome || "", c.telefone || "", c.doc || "", c.cidade || "", c.estado || "", c.pais || "", c.cep || "", anteriores.get(p.id),
+            p.itens.length, p.itens.reduce((t, i) => t + (i.q || 0), 0), p.itens.reduce((t, i) => t + (i.preco || 0) * i.q, 0), p.frete || 0, p.desconto || 0, p.total,
+            cc.receita, cc.custoItens, cc.custoFrete, cc.lucro, cc.margem == null ? null : cc.margem * 100, cc.semCusto,
+            [...new Set(env.map((e) => e.transportadora || ""))].filter(Boolean).join(" + "), env.map((e) => e.codigo).filter(Boolean).join(" "),
+            p.itens.map((i) => `${i.q}x ${i.nome}`).join(" | "), p.nota || ""];
+        }));
+    });
+    $("#rCsvItens").addEventListener("click", () => {
+      const peds = pedsPeriodoTodos();
+      if (!peds.length) return toast("Nenhum pedido neste período.", true);
+      const idx = new Map(PROD.map((p) => [p.sku, p]));
+      const linhas = [];
+      for (const p of peds) {
+        const c = p.cliente || {}, s = stDe(p), tx = taxaPed(p);
+        for (const i of p.itens) {
+          const pr = i.sku ? idx.get(i.sku) : null;
+          const totR = i.preco == null ? null : i.preco * i.q * tx;
+          linhas.push([p.id, ...dataHora(p), s.nome, s.venda === false ? "Não" : "Sim", p.origem === "painel" ? "Painel" : "Site", c.nome || "", c.cidade || "", c.estado || "", c.pais || "",
+            i.sku || "", i.nome, i.variacao || "", pr ? pr.brand || "" : "", pr ? pr.sector || "" : "", pr ? pr.subsector || "" : "",
+            i.q, p.moeda === "USD" ? "US$" : "R$", i.preco, i.preco == null ? null : i.preco * i.q, totR,
+            i.custo, i.custo == null ? null : i.custo * i.q, totR == null || i.custo == null ? null : totR - i.custo * i.q,
+            totR == null || i.custo == null || !totR ? null : ((totR - i.custo * i.q) / totR) * 100]);
+        }
+      }
+      baixarCSV(nomeArq("itens-vendidos"),
+        ["Pedido", "Data", "Hora", "Dia da semana", "Situação", "Conta nas vendas", "Origem", "Cliente", "Cidade", "Estado", "País", "Código (SKU)", "Produto", "Variação", "Marca", "Departamento", "Subcategoria", "Quantidade", "Moeda", "Preço un.", "Total do item", "Total R$", "Custo un. R$", "Custo total R$", "Lucro R$", "Margem %"],
+        linhas);
+    });
+    $("#rDimCsv").addEventListener("click", () => {
+      if (!detLinhas.length) return toast("Nada para baixar neste período.", true);
+      const col = detCols.find((c) => c[0] === detOrd.k) || detCols[3];
+      const v = (l) => (col[0] === "nome" ? l.ordem : col[3](l));
+      const lista = [...detLinhas].sort((a, b) => { const x = v(a), y = v(b); const r = typeof x === "string" || typeof y === "string" ? String(x).localeCompare(String(y), "pt-BR", { numeric: true }) : (x || 0) - (y || 0); return detOrd.desc ? -r : r; });
+      baixarCSV(nomeArq("resultados-" + $("#rDim").value), detCols.map((c) => c[1]), lista.map((l) => detCols.map((c) => c[3](l))));
+    });
 
     function graficoTempo(contas, ini, fim) {
       const el = $("#rTempo"), W = el.clientWidth;
@@ -1865,6 +2074,7 @@ ${linkRastreio(e.codigo)}`),
       }).join("")}</svg>`;
     }
     $("#rPeriodo").addEventListener("change", renderResultados);
+    for (const id of ["#rDe", "#rAte"]) $(id).addEventListener("change", () => { $("#rPeriodo").value = "pers"; renderResultados(); });
     let resizeRes = null;
     addEventListener("resize", () => { clearTimeout(resizeRes); resizeRes = setTimeout(() => { if (!$('[data-sec="resultados"]').hidden) renderResultados(); }, 200); });
     // Dica ao passar o mouse (ou focar) sobre uma barra
