@@ -235,6 +235,12 @@
     @media (max-width: 560px) { .env { grid-template-columns: minmax(0,1fr) 96px 34px; } .env__cod { grid-column: 1 / -1; grid-row: 2; } }
     .it__nm { font-size: .9rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
     .it .field { min-height: 38px; padding: 6px 10px; }
+    .it__tab { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; margin-top: 4px; }
+    .it__tab button { border: 0; background: #fff; padding: 3px 9px; font: inherit; font-size: .78rem; cursor: pointer; color: var(--muted); }
+    .it__tab button + button { border-left: 1px solid var(--line); }
+    .it__tab button[aria-pressed="true"] { background: var(--navy); color: #fff; font-weight: 600; }
+    .it__padrao { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 6px 0 4px; }
+    .it__padrao .it__tab { margin-top: 0; }
     .ped-total { display: flex; justify-content: space-between; align-items: baseline; font-size: 1rem; }
     .ped-total b { font: 700 1.25rem Poppins, sans-serif; color: var(--navy); }
     @media (max-width: 560px) { .it { grid-template-columns: minmax(0,1fr) 64px 34px; } .it__preco { grid-column: 1 / 2; } .it__custo { grid-column: 2 / 4; } .it--head { display: none; } }
@@ -922,6 +928,9 @@
           <input class="field" id="nBusca" type="search" placeholder="Buscar por nome, SKU ou marca" autocomplete="off" />
           <div class="pick__res" id="nRes"></div>
         </div>
+        <div class="it__padrao"><span class="small">Preço dos itens:</span>
+          <div class="it__tab" role="group" aria-label="Tabela de preço padrão"><button type="button" data-tab-todos="atacado">Atacado</button><button type="button" data-tab-todos="varejo">Varejo</button></div>
+          <span class="muted small">vale para os próximos itens e troca os já adicionados; dá para mudar item a item.</span></div>
         <div id="nItens"></div>
         <div class="grid2">
           <div><label class="lbl" for="nFrete" id="nFreteLbl">Frete / entrega</label><input class="field" id="nFrete" name="frete" inputmode="decimal" placeholder="0,00" autocomplete="off" /><div class="hint">Valor cobrado do cliente (soma no total).</div></div>
@@ -2196,7 +2205,7 @@ ${linkRastreio(e.codigo)}`),
       nf.frete.value = p.frete ? String(p.frete).replace(".", ",") : "";
       nf.desconto.value = p.desconto ? String(p.desconto).replace(".", ",") : "";
       nf.status.value = stDe(p).id; nf.nota.value = p.nota || "";
-      nItens = p.itens.map((i) => ({ sku: i.sku, nome: i.nome, v: i.variacao || "", q: i.q, preco: i.preco, custo: i.custo == null ? null : i.custo }));
+      nItens = p.itens.map((i) => ({ sku: i.sku, nome: i.nome, v: i.variacao || "", q: i.q, preco: i.preco, custo: i.custo == null ? null : i.custo, tabela: i.tabela || "" }));
       nEnvios = (p.envios || []).map((e) => ({ ...e }));
       renderItensPed();
       renderEnviosPed();
@@ -2211,13 +2220,37 @@ ${linkRastreio(e.codigo)}`),
     }
     // Preço sugerido = o mesmo que o site mostra (US$ convertido pela cotação Pix, ou US$ sem cotação)
     const precoSugerido = (p) => { if (!(p.price > 0)) return null; const c = cot("pix") || cot("efetivo"); return c ? Math.round(p.price * c.rate * 100) / 100 : p.price; };
+    // Preço do item no pedido conforme a tabela escolhida (atacado ou varejo, no Pix), com a oferta ativa como no site
+    function precoTabela(p, tab) {
+      if (!p || !(p.price > 0)) return null;
+      if (!(cot("pix") || cot("efetivo"))) return p.price; // sem cotação: fica em US$, como antes
+      const of = estadoOferta(p) === "ativa" ? p.promo : null;
+      if (of && of.currency === "BRL") return of.price;
+      const v = of ? of.price : p.price;
+      return tab === "varejo" ? precoVarejoPix(v) : precoPix(v);
+    }
+    let nTabela = "atacado"; // tabela usada para os próximos itens adicionados
+    try { if (localStorage.getItem("rota-ped-tabela") === "varejo") nTabela = "varejo"; } catch {}
 
     const vBR = (n) => (n == null ? "" : String(n).replace(".", ","));
+    $$("[data-tab-todos]").forEach((b) => b.addEventListener("click", () => {
+      nTabela = b.dataset.tabTodos;
+      try { localStorage.setItem("rota-ped-tabela", nTabela); } catch {}
+      for (const it of nItens) { const p = it.sku ? PROD.find((x) => x.sku === it.sku) : null; const v = precoTabela(p, nTabela); if (v != null) { it.tabela = nTabela; it.preco = v; } }
+      renderItensPed();
+    }));
     function renderItensPed() {
+      $$("[data-tab-todos]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.tabTodos === nTabela));
       const simb = pedMoeda() === "USD" ? "US$" : "R$";
       $("#nItens").innerHTML = nItens.length
         ? `<div class="it it--head"><span>Item</span><span>Qtd</span><span>Preço un. (${simb})</span><span>Custo un. (R$)</span><span></span></div>` + nItens.map((i, k) => `<div class="it" data-k="${k}">
-            <div class="it__nm" title="${esc(i.nome)}">${esc(i.nome)}${i.sku ? `<div class="muted small">${esc(i.sku)}</div>` : ""}</div>
+            <div class="it__nm" title="${esc(i.nome)}">${esc(i.nome)}${i.sku ? `<div class="muted small">${esc(i.sku)}</div>` : ""}${(() => {
+              const p = i.sku ? PROD.find((x) => x.sku === i.sku) : null;
+              if (!p || precoTabela(p, "atacado") == null) return "";
+              const a = precoTabela(p, "atacado"), v = precoTabela(p, "varejo");
+              const sel = i.tabela === "varejo" ? "varejo" : i.tabela === "atacado" ? "atacado" : "";
+              return `<div class="it__tab" role="group" aria-label="Tabela de preço de ${esc(i.nome)}"><button type="button" data-tab-it="atacado" aria-pressed="${sel === "atacado"}">Atacado ${pedFmt(a)}</button><button type="button" data-tab-it="varejo" aria-pressed="${sel === "varejo"}">Varejo ${pedFmt(v)}</button></div>`;
+            })()}</div>
             <input class="field" data-q type="number" min="1" max="9999" value="${i.q}" aria-label="Quantidade de ${esc(i.nome)}" />
             <input class="field it__preco" data-pr inputmode="decimal" value="${vBR(i.preco)}" placeholder="Preço (${simb})" aria-label="Preço unitário de ${esc(i.nome)}" />
             <input class="field it__custo" data-cu inputmode="decimal" value="${vBR(i.custo)}" placeholder="Custo (R$)" aria-label="Custo unitário em reais de ${esc(i.nome)}" title="Quanto a loja pagou por unidade (R$)" />
@@ -2268,7 +2301,8 @@ ${linkRastreio(e.codigo)}`),
     $("#nBusca").addEventListener("input", () => {
       const q = norm($("#nBusca").value).trim().split(/\s+/).filter(Boolean);
       const res = q.length ? PROD.filter((p) => q.every((t) => p._busca.includes(t))).slice(0, 8) : [];
-      $("#nRes").innerHTML = res.map((p) => `<button type="button" data-add="${esc(p.sku)}"><span>${esc(p.name)} <span class="muted">${esc(p.sku)}</span>${p.stock === 0 ? ' <span class="badge b-out">Esgotado</span>' : ""}</span><span>${precoSugerido(p) != null ? pedFmt(precoSugerido(p)) : "sem preço"}</span></button>`).join("");
+      $("#nRes").innerHTML = res.map((p) => { const a = precoTabela(p, "atacado"), v = precoTabela(p, "varejo");
+        return `<button type="button" data-add="${esc(p.sku)}"><span>${esc(p.name)} <span class="muted">${esc(p.sku)}</span>${p.stock === 0 ? ' <span class="badge b-out">Esgotado</span>' : ""}</span><span>${a != null ? `A ${pedFmt(a)}${v !== a ? ` · V ${pedFmt(v)}` : ""}` : "sem preço"}</span></button>`; }).join("");
     });
     // Enter na busca adiciona o primeiro resultado (em vez de enviar o formulário)
     $("#nBusca").addEventListener("keydown", (e) => {
@@ -2283,7 +2317,7 @@ ${linkRastreio(e.codigo)}`),
       const p = PROD.find((x) => x.sku === b.dataset.add);
       const ex = nItens.find((i) => i.sku === p.sku);
       if (ex) ex.q++;
-      else nItens.push({ sku: p.sku, nome: p.name, q: 1, preco: precoSugerido(p), custo: D.custos && typeof D.custos[p.sku] === "number" ? D.custos[p.sku] : null });
+      else nItens.push({ sku: p.sku, nome: p.name, q: 1, tabela: nTabela, preco: precoTabela(p, nTabela), custo: D.custos && typeof D.custos[p.sku] === "number" ? D.custos[p.sku] : null });
       $("#nBusca").value = "";
       $("#nRes").innerHTML = "";
       $("#nErro").hidden = true;
@@ -2295,11 +2329,23 @@ ${linkRastreio(e.codigo)}`),
       if (!row) return;
       const it = nItens[row.dataset.k];
       if (e.target.matches("[data-q]")) it.q = Math.max(1, parseInt(e.target.value, 10) || 1);
-      if (e.target.matches("[data-pr]")) { const v = numOuNull(e.target.value); it.preco = v >= 0 ? v : null; }
+      if (e.target.matches("[data-pr]")) {
+        const v = numOuNull(e.target.value); it.preco = v >= 0 ? v : null;
+        // Preço digitado à mão: deixa de marcar atacado/varejo (a não ser que bata com um deles)
+        const p = it.sku ? PROD.find((x) => x.sku === it.sku) : null;
+        it.tabela = p && it.preco === precoTabela(p, "atacado") ? "atacado" : p && it.preco === precoTabela(p, "varejo") ? "varejo" : "";
+        row.querySelectorAll("[data-tab-it]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.tabIt === it.tabela));
+      }
       if (e.target.matches("[data-cu]")) { const v = numOuNull(e.target.value); it.custo = v >= 0 ? v : null; }
       totalPed();
     });
     $("#nItens").addEventListener("click", (e) => {
+      const t = e.target.closest("[data-tab-it]");
+      if (t) {
+        const it = nItens[t.closest("[data-k]").dataset.k], p = PROD.find((x) => x.sku === it.sku);
+        it.tabela = t.dataset.tabIt; it.preco = precoTabela(p, it.tabela);
+        return renderItensPed();
+      }
       const b = e.target.closest("[data-rmi]");
       if (b) { nItens.splice(b.closest("[data-k]").dataset.k, 1); renderItensPed(); }
     });

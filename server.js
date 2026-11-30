@@ -1163,6 +1163,7 @@ function itensPedido(lista) {
     q: Math.max(1, Math.min(9999, parseInt(i.q, 10) || 1)),
     preco: num(i.preco),
     custo: num(i.custo), // custo unitário em R$ (o que a loja pagou), para o lucro
+    tabela: i.tabela === "varejo" || i.tabela === "atacado" ? i.tabela : undefined, // tabela de preço escolhida no painel
   }));
   if (itens.some((i) => !i.nome)) throw new Error("Há um item sem nome.");
   return itens;
