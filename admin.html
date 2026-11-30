@@ -235,6 +235,15 @@
     @media (max-width: 560px) { .env { grid-template-columns: minmax(0,1fr) 96px 34px; } .env__cod { grid-column: 1 / -1; grid-row: 2; } }
     .it__nm { font-size: .9rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
     .it .field { min-height: 38px; padding: 6px 10px; }
+    /* Clientes */
+    .cli-lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 12px; }
+    .cli { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 6px; }
+    .cli h3 { margin: 0; font-size: 1rem; }
+    .cli__num { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 4px 0; }
+    .cli__num div { background: #f4f7fb; border-radius: 8px; padding: 6px 8px; font-size: .78rem; color: var(--muted); }
+    .cli__num b { display: block; color: var(--text); font-size: .9rem; font-variant-numeric: tabular-nums; }
+    .cli__acts { display: flex; gap: 6px; flex-wrap: wrap; margin-top: auto; padding-top: 4px; }
+    #nCliSug { position: relative; z-index: 2; }
     .it__tab { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; margin-top: 4px; }
     .it__tab button { border: 0; background: #fff; padding: 3px 9px; font: inherit; font-size: .78rem; cursor: pointer; color: var(--muted); }
     .it__tab button + button { border-left: 1px solid var(--line); }
@@ -385,6 +394,7 @@
       <a class="side__logo" href="/" target="_blank" rel="noopener" title="Abrir o site"><img src="/img/logo.png" alt="" width="264" height="220" /><span>Painel</span></a>
       <button class="tab" data-tab="geral">📊 <span>Visão geral</span><b class="count" id="nOfVence" hidden title="Ofertas perto do fim"></b></button>
       <button class="tab" data-tab="pedidos">🧾 <span>Pedidos</span><b class="count" id="nNovos" hidden></b></button>
+      <button class="tab" data-tab="clientes">👥 <span>Clientes</span></button>
       <button class="tab" data-tab="resultados">📈 <span>Resultados</span></button>
       <button class="tab" data-tab="produtos">📦 <span>Produtos</span></button>
       <button class="tab" data-tab="banner">🖼️ <span>Banner</span></button>
@@ -448,6 +458,20 @@
           <div class="chips" id="pedFiltro"></div>
           <div id="pedLista"></div>
         </div>
+      </section>
+
+      <!-- Clientes: cadastro puxado pelo nome no novo pedido -->
+      <section data-sec="clientes" hidden>
+        <div class="head"><h1>Clientes</h1><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="cliImportar" title="Cria um cadastro para cada nome que já aparece nos pedidos">⤵️ Trazer dos pedidos</button><button class="btn btn--primary" id="cliNovo">+ Novo cliente</button></div></div>
+        <p class="muted small" style="margin:-8px 0 14px">No <b>+ Novo pedido</b>, comece a digitar o nome do cliente e escolha na lista: os dados e a tabela de preço (atacado ou varejo) são preenchidos sozinhos. Os pedidos são ligados ao cliente pelo nome.</p>
+        <div class="ped-bar">
+          <input class="field search" id="cliBusca" type="search" placeholder="Buscar por nome, telefone, cidade ou documento" aria-label="Buscar clientes" />
+          <select class="field" id="cliOrdem" aria-label="Ordenar" style="width:auto">
+            <option value="nome">Nome (A–Z)</option><option value="ultimo">Comprou por último</option><option value="total">Mais comprou (R$)</option><option value="pedidos">Mais pedidos</option><option value="lucro">Mais lucro</option>
+          </select>
+        </div>
+        <p class="muted small" id="cliResumo" style="margin:-4px 0 10px"></p>
+        <div id="cliLista" class="cli-lista"></div>
       </section>
 
       <!-- Resultados: vendas, lucro e itens preferidos -->
@@ -899,7 +923,8 @@
       <div class="dlg__body">
         <h3>Cliente</h3>
         <div class="grid2">
-          <div><label class="lbl" for="nNome">Nome completo *</label><input class="field" id="nNome" name="nome" maxlength="120" autocomplete="off" required /></div>
+          <div class="pick" style="margin:0"><label class="lbl" for="nNome">Nome completo *</label><input class="field" id="nNome" name="nome" maxlength="120" autocomplete="off" required placeholder="Digite o nome: os clientes cadastrados aparecem aqui" />
+            <div class="pick__res" id="nCliSug" role="listbox" aria-label="Clientes cadastrados"></div></div>
           <div><label class="lbl" for="nTel">WhatsApp do cliente</label><input class="field" id="nTel" name="telefone" inputmode="tel" maxlength="30" placeholder="Ex.: 5511999998888" autocomplete="off" /></div>
         </div>
         <div class="grid2">
@@ -921,6 +946,7 @@
           <div><label class="lbl" for="nCidade">Cidade *</label><input class="field" id="nCidade" name="cidade" maxlength="100" autocomplete="off" required /></div>
         </div>
         <div><label class="lbl" for="nObs">Observações do cliente</label><input class="field" id="nObs" name="obs" maxlength="1000" autocomplete="off" /></div>
+        <label class="switch small" id="nSalvarCliBox" style="margin-top:6px"><input type="checkbox" id="nSalvarCli" checked /> Salvar no cadastro de clientes (novo cliente entra; cadastro existente só tem os campos vazios completados)</label>
 
         <h3 style="margin-top:6px">Itens</h3>
         <div class="pick">
@@ -959,6 +985,45 @@
     </form>
   </dialog>
   <!-- Detalhes de um pedido (aberto pelo quadro) -->
+  <dialog id="dlgCli" aria-labelledby="cliTitle">
+    <form class="dlg" id="cliForm" novalidate>
+      <div class="dlg__head"><h2 id="cliTitle">Novo cliente</h2><button type="button" class="x" data-fechar-cli aria-label="Fechar">×</button></div>
+      <div class="dlg__body">
+        <div class="grid2">
+          <div><label class="lbl" for="cNome">Nome completo *</label><input class="field" id="cNome" name="nome" maxlength="120" autocomplete="off" required /></div>
+          <div><label class="lbl" for="cTel">WhatsApp</label><input class="field" id="cTel" name="telefone" inputmode="tel" maxlength="30" placeholder="Ex.: 5545999998888" autocomplete="off" /></div>
+        </div>
+        <div class="grid2">
+          <div><label class="lbl" for="cPais">País</label><select class="field" id="cPais" name="pais"><option>Brasil</option><option>Argentina</option><option>Paraguai</option></select></div>
+          <div><label class="lbl" for="cDoc" id="cDocLbl">CPF</label><input class="field" id="cDoc" name="doc" maxlength="20" autocomplete="off" /></div>
+        </div>
+        <div class="grid2">
+          <div><label class="lbl" for="cCep">CEP / CP</label><input class="field" id="cCep" name="cep" maxlength="10" autocomplete="off" /></div>
+          <div><label class="lbl" for="cEstado" id="cEstadoLbl">Estado (sigla, ex.: PR)</label><input class="field" id="cEstado" name="estado" maxlength="60" autocomplete="off" /></div>
+        </div>
+        <div><label class="lbl" for="cRua">Rua</label><input class="field" id="cRua" name="rua" maxlength="160" autocomplete="off" /></div>
+        <div class="grid2">
+          <div><label class="lbl" for="cNum">Número</label><input class="field" id="cNum" name="numero" maxlength="20" autocomplete="off" /></div>
+          <div><label class="lbl" for="cComp">Complemento</label><input class="field" id="cComp" name="complemento" maxlength="80" autocomplete="off" /></div>
+        </div>
+        <div class="grid2">
+          <div><label class="lbl" for="cBairro">Bairro</label><input class="field" id="cBairro" name="bairro" maxlength="100" autocomplete="off" /></div>
+          <div><label class="lbl" for="cCidade">Cidade</label><input class="field" id="cCidade" name="cidade" maxlength="100" autocomplete="off" /></div>
+        </div>
+        <div><label class="lbl" for="cObs">Observações (vão para o pedido)</label><input class="field" id="cObs" name="obs" maxlength="1000" autocomplete="off" /></div>
+        <div class="grid2">
+          <div><label class="lbl" for="cTabela">Preço nos pedidos</label><select class="field" id="cTabela" name="tabela"><option value="atacado">Atacado</option><option value="varejo">Varejo</option></select></div>
+          <div><label class="lbl" for="cNota">Anotação interna</label><input class="field" id="cNota" name="nota" maxlength="2000" autocomplete="off" placeholder="Ex.: revendedora, paga no Pix" /></div>
+        </div>
+        <div class="msg err" id="cErro" role="alert" hidden></div>
+      </div>
+      <div class="dlg__foot">
+        <div><button type="button" class="btn btn--danger" id="cExcluir" hidden>Excluir</button></div>
+        <div><button type="button" class="btn" data-fechar-cli>Cancelar</button><button class="btn btn--primary" id="cSalvar">Salvar cliente</button></div>
+      </div>
+    </form>
+  </dialog>
+
   <dialog id="dlgPedVer" aria-labelledby="pedVerTitle">
     <div class="dlg">
       <div class="dlg__head"><h2 id="pedVerTitle">Pedido</h2><button type="button" class="x" data-fechar-ver aria-label="Fechar">×</button></div>
@@ -1253,6 +1318,7 @@
       if (t === "exportar" && D) renderExportar();
       if (t === "importar" && D) renderExportarProdutos();
       if (t === "resultados" && D) renderResultados();
+      if (t === "clientes" && D) renderClientes();
       if (!inicio) { scrollTo(0, 0); $(`[data-sec="${t}"] h1`).focus({ preventScroll: true }); }
     }
     $$("[data-sec] h1").forEach((h) => h.setAttribute("tabindex", "-1"));
@@ -1330,6 +1396,7 @@
         : `<p class="muted">Nenhum pedido registrado ainda.</p>`;
       renderPendencias(); // contagem e lista de pendências acompanham qualquer alteração
       if (!$('[data-sec="resultados"]').hidden) renderResultados();
+      if (!$('[data-sec="clientes"]').hidden) renderClientes();
     }
     document.addEventListener("click", (e) => {
       const b = e.target.closest("[data-ir]");
@@ -2182,7 +2249,8 @@ ${linkRastreio(e.codigo)}`),
       $("#pedTitle").textContent = "Novo pedido";
       $("#nSalvar").textContent = "Salvar pedido";
       $("#nErro").hidden = true;
-      $("#nRes").innerHTML = "";
+      $("#nRes").innerHTML = ""; $("#nCliSug").innerHTML = "";
+      $("#nSalvarCliBox").hidden = false; $("#nSalvarCli").checked = true;
       ajustarPaisPed();
       renderItensPed();
       dlgPed.showModal();
@@ -2194,6 +2262,7 @@ ${linkRastreio(e.codigo)}`),
       edPedId = p.id; moedaEd = p.moeda === "USD" ? "USD" : "BRL";
       $("#pedTitle").textContent = `Editar pedido #${p.id}`;
       $("#nSalvar").textContent = "Salvar alterações";
+      $("#nSalvarCliBox").hidden = true;
       const c = p.cliente || {};
       nf.pais.value = DOC[c.pais] ? c.pais : "Brasil";
       ajustarPaisPed();
@@ -2352,6 +2421,158 @@ ${linkRastreio(e.codigo)}`),
     $$("[data-fechar]", dlgPed).forEach((b) => b.addEventListener("click", () => dlgPed.close()));
     $("#novoPed").addEventListener("click", abrirNovoPedido);
 
+    /* ---------- Clientes: cadastro puxado pelo nome ---------- */
+    const chaveCliNome = (s) => semAc(s).replace(/\s+/g, " ").trim();
+    const CLI = () => (D && Array.isArray(D.clientes) ? D.clientes : []);
+    // Pedidos de cada cliente (ligados pelo nome) e totais em R$ (só situações que contam nas vendas)
+    function statsClientes() {
+      const m = new Map();
+      for (const p of D.pedidos) {
+        const k = chaveCliNome(p.cliente && p.cliente.nome); if (!k) continue;
+        const a = m.get(k) || { peds: [], total: 0, lucro: 0, ultimo: "" };
+        a.peds.push(p);
+        if (stDe(p).venda !== false) { const c = contaPedido(p); a.total += c.receita || 0; a.lucro += c.lucro || 0; }
+        if (String(p.data) > a.ultimo) a.ultimo = String(p.data);
+        m.set(k, a);
+      }
+      return m;
+    }
+    let cliBusca = "";
+    function renderClientes() {
+      if (!D) return;
+      const st = statsClientes(), vazio = { peds: [], total: 0, lucro: 0, ultimo: "" };
+      const toks = semAc(cliBusca).split(/\s+/).filter(Boolean);
+      let lista = CLI().map((c) => ({ c, s: st.get(chaveCliNome(c.nome)) || vazio }))
+        .filter(({ c }) => !toks.length || toks.every((t) => semAc([c.nome, c.telefone, c.cidade, c.estado, c.doc, c.bairro, c.nota].join(" ")).includes(t)));
+      const ord = $("#cliOrdem").value, alfa = (a, b) => a.c.nome.localeCompare(b.c.nome, "pt-BR", { sensitivity: "base" });
+      lista.sort(ord === "ultimo" ? (a, b) => b.s.ultimo.localeCompare(a.s.ultimo) || alfa(a, b) : ord === "total" ? (a, b) => b.s.total - a.s.total || alfa(a, b)
+        : ord === "pedidos" ? (a, b) => b.s.peds.length - a.s.peds.length || alfa(a, b) : ord === "lucro" ? (a, b) => b.s.lucro - a.s.lucro || alfa(a, b) : alfa);
+      const semCad = [...st.keys()].filter((k) => !CLI().some((c) => chaveCliNome(c.nome) === k)).length;
+      $("#cliResumo").innerHTML = `${CLI().length} cliente${CLI().length === 1 ? "" : "s"} cadastrado${CLI().length === 1 ? "" : "s"}${toks.length ? ` · ${lista.length} encontrado${lista.length === 1 ? "" : "s"}` : ""}${semCad ? ` · <b>${semCad}</b> nome${semCad === 1 ? "" : "s"} dos pedidos ainda sem cadastro (use “Trazer dos pedidos”)` : ""}`;
+      const MAX = 200;
+      $("#cliLista").innerHTML = lista.length ? lista.slice(0, MAX).map(({ c, s }) => {
+        const tel = soDig(c.telefone);
+        return `<article class="cli" data-cid="${esc(c.id)}">
+          <h3>${esc(c.nome)} <span class="badge ${c.tabela === "varejo" ? "b-edit" : "b-new"}">${c.tabela === "varejo" ? "Varejo" : "Atacado"}</span></h3>
+          <div class="muted small">${[tel ? "📱 " + esc(c.telefone) : "", c.cidade ? "📍 " + esc(c.cidade + (c.estado ? "/" + c.estado : "")) : "", c.doc ? esc((c.docTipo || "Doc") + " " + c.doc) : ""].filter(Boolean).join(" · ") || "Sem contato cadastrado"}</div>
+          ${c.nota ? `<div class="small">📝 ${esc(c.nota)}</div>` : ""}
+          <div class="cli__num"><div><b>${s.peds.length}</b>pedido${s.peds.length === 1 ? "" : "s"}</div><div><b>${brl(s.total)}</b>comprou</div><div><b>${s.ultimo ? dataBR(s.ultimo) : "—"}</b>último pedido</div></div>
+          ${s.peds.length ? `<div class="small">Lucro com o cliente: <b style="color:var(${s.lucro < 0 ? "--err" : "--ok"})">${brl(s.lucro)}</b></div>` : ""}
+          <div class="cli__acts">
+            <button class="btn btn--sm btn--primary" data-cli="pedido">🧾 Novo pedido</button>
+            <button class="btn btn--sm" data-cli="editar">✏️ Editar</button>
+            ${s.peds.length ? `<button class="btn btn--sm" data-cli="pedidos">📋 Pedidos</button>` : ""}
+            ${tel ? `<a class="btn btn--sm" href="https://wa.me/${tel}" target="_blank" rel="noopener">💬 WhatsApp</a>` : ""}
+          </div>
+        </article>`;
+      }).join("") + (lista.length > MAX ? `<p class="muted small">Mostrando ${MAX} de ${lista.length}. Use a busca para achar os demais.</p>` : "")
+        : `<div class="card empty">${CLI().length ? "Nenhum cliente encontrado." : "Nenhum cliente cadastrado ainda. Clique em “Trazer dos pedidos” para criar a partir dos pedidos já feitos, ou em “+ Novo cliente”."}</div>`;
+    }
+    let cliBuscaT = null;
+    $("#cliBusca").addEventListener("input", (e) => { clearTimeout(cliBuscaT); cliBuscaT = setTimeout(() => { cliBusca = e.target.value.trim(); renderClientes(); }, 150); });
+    $("#cliOrdem").addEventListener("change", renderClientes);
+    $("#cliImportar").addEventListener("click", async () => {
+      try {
+        const r = await api("POST", "clientes-dos-pedidos", {});
+        D.clientes = r.clientes; renderClientes();
+        toast(r.novos ? `${r.novos} cliente(s) criado(s) a partir dos pedidos` : "Todos os nomes dos pedidos já estão cadastrados");
+      } catch (err) { toast(err.message, true); }
+    });
+
+    // Janela de cadastro / edição
+    const dlgCli = $("#dlgCli"), cf = $("#cliForm").elements;
+    let cliEdId = null;
+    const ajustarPaisCli = () => {
+      const p = cf.pais.value;
+      $("#cDocLbl").textContent = DOC[p] || "Documento";
+      $("#cEstadoLbl").textContent = p === "Brasil" ? "Estado (sigla, ex.: PR)" : p === "Argentina" ? "Província" : "Departamento";
+    };
+    cf.pais.addEventListener("change", ajustarPaisCli);
+    function abrirCliente(c) {
+      $("#cliForm").reset(); $("#cErro").hidden = true;
+      cliEdId = c ? c.id : null;
+      $("#cliTitle").textContent = c ? "Editar cliente" : "Novo cliente";
+      $("#cExcluir").hidden = !c;
+      if (c) for (const k of ["nome", "telefone", "doc", "cep", "estado", "rua", "numero", "complemento", "bairro", "cidade", "obs", "nota"]) cf[k].value = c[k] || "";
+      cf.pais.value = c && DOC[c.pais] ? c.pais : "Brasil";
+      cf.tabela.value = c && c.tabela === "varejo" ? "varejo" : "atacado";
+      ajustarPaisCli();
+      dlgCli.showModal(); cf.nome.focus();
+    }
+    $("#cliNovo").addEventListener("click", () => abrirCliente(null));
+    $$("[data-fechar-cli]").forEach((b) => b.addEventListener("click", () => dlgCli.close()));
+    $("#cliForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const g = (k) => cf[k].value.trim();
+      const d = { id: cliEdId || undefined, tabela: g("tabela"), pais: g("pais") };
+      for (const k of ["nome", "telefone", "doc", "cep", "estado", "rua", "numero", "complemento", "bairro", "cidade", "obs", "nota"]) d[k] = g(k);
+      if (d.pais === "Brasil") d.estado = d.estado.toUpperCase();
+      const erro = (t, campo) => { $("#cErro").textContent = t; $("#cErro").hidden = false; if (campo) campo.focus(); };
+      if (!d.nome) return erro("Informe o nome do cliente.", cf.nome);
+      if (d.pais === "Brasil" && d.doc && !cpfValido(d.doc)) return erro("CPF inválido. Confira os números.", cf.doc);
+      if (d.pais === "Brasil" && d.estado && !UFS.includes(d.estado)) return erro("Estado: use a sigla, ex.: PR, SP.", cf.estado);
+      if (d.pais === "Brasil" && d.cep && soDig(d.cep).length !== 8) return erro("O CEP tem 8 números.", cf.cep);
+      try {
+        const r = await api("POST", "cliente", d);
+        D.clientes = r.clientes; renderClientes(); dlgCli.close();
+        toast(cliEdId ? "Cliente atualizado" : "Cliente cadastrado");
+      } catch (err) { erro(err.message); }
+    });
+    $("#cExcluir").addEventListener("click", async () => {
+      const c = CLI().find((x) => x.id === cliEdId);
+      if (!c || !confirm(`Excluir o cadastro de ${c.nome}? Os pedidos dele continuam salvos.`)) return;
+      try { const r = await api("DELETE", "cliente", { id: c.id }); D.clientes = r.clientes; renderClientes(); dlgCli.close(); toast("Cliente excluído"); }
+      catch (err) { toast(err.message, true); }
+    });
+    $("#cliLista").addEventListener("click", (e) => {
+      const b = e.target.closest("[data-cli]"); if (!b) return;
+      const c = CLI().find((x) => x.id === b.closest("[data-cid]").dataset.cid); if (!c) return;
+      if (b.dataset.cli === "editar") abrirCliente(c);
+      else if (b.dataset.cli === "pedido") { abrirAba("pedidos"); abrirNovoPedido(); usarCliente(c); }
+      else { abrirAba("pedidos"); $("#pedBusca").value = c.nome; pedBusca = c.nome; pedLimite = {}; renderPedidos(); }
+    });
+
+    // Novo pedido: ao digitar o nome, sugere os clientes cadastrados; escolher preenche tudo
+    function usarCliente(c) {
+      nf.pais.value = DOC[c.pais] ? c.pais : "Brasil";
+      ajustarPaisPed();
+      const v = (k) => c[k] || "";
+      nf.nome.value = v("nome"); nf.telefone.value = v("telefone"); nf.doc.value = v("doc"); nf.cep.value = v("cep");
+      if (nf.pais.value === "Brasil") nf.uf.value = v("estado"); else nf.estado.value = v("estado");
+      nf.rua.value = v("rua"); nf.numero.value = v("numero"); nf.complemento.value = v("complemento");
+      nf.bairro.value = v("bairro"); nf.cidade.value = v("cidade"); nf.obs.value = v("obs");
+      $("#nCliSug").innerHTML = "";
+      // Tabela de preço preferida do cliente (troca os itens já adicionados também)
+      const tab = c.tabela === "varejo" ? "varejo" : "atacado";
+      const bt = $(`[data-tab-todos="${tab}"]`);
+      if (bt && tab !== nTabela) bt.click(); else renderItensPed();
+      toast(`Cliente ${c.nome}: dados preenchidos · preço de ${tab}`);
+      $("#nBusca").focus();
+    }
+    $("#nNome").addEventListener("input", () => {
+      const toks = semAc(nf.nome.value).split(/\s+/).filter(Boolean);
+      const res = toks.length ? CLI().filter((c) => { const n = semAc(c.nome); return toks.every((t) => n.includes(t)); })
+        .sort((a, b) => (semAc(b.nome).startsWith(toks[0]) - semAc(a.nome).startsWith(toks[0])) || a.nome.localeCompare(b.nome, "pt-BR")).slice(0, 6) : [];
+      const exato = res.length === 1 && chaveCliNome(res[0].nome) === chaveCliNome(nf.nome.value);
+      $("#nCliSug").innerHTML = exato ? "" : res.map((c) => `<button type="button" role="option" data-cli-id="${esc(c.id)}"><span><b>${esc(c.nome)}</b>${c.cidade ? ` <span class="muted">· ${esc(c.cidade)}${c.estado ? "/" + esc(c.estado) : ""}</span>` : ""}</span><span class="muted small">${c.tabela === "varejo" ? "Varejo" : "Atacado"}</span></button>`).join("");
+    });
+    $("#nNome").addEventListener("keydown", (e) => {
+      const b = $("#nCliSug [data-cli-id]");
+      if (e.key === "Enter" && b) { e.preventDefault(); b.click(); }
+      if (e.key === "ArrowDown" && b) { e.preventDefault(); b.focus(); }
+      if (e.key === "Escape" && b) { e.stopPropagation(); e.preventDefault(); $("#nCliSug").innerHTML = ""; }
+    });
+    $("#nCliSug").addEventListener("keydown", (e) => {
+      const b = e.target.closest("[data-cli-id]"); if (!b) return;
+      if (e.key === "ArrowDown" && b.nextElementSibling) { e.preventDefault(); b.nextElementSibling.focus(); }
+      if (e.key === "ArrowUp") { e.preventDefault(); (b.previousElementSibling || nf.nome).focus(); }
+    });
+    $("#nCliSug").addEventListener("click", (e) => {
+      const b = e.target.closest("[data-cli-id]"); if (!b) return;
+      const c = CLI().find((x) => x.id === b.dataset.cliId); if (c) usarCliente(c);
+    });
+    nf.nome.addEventListener("blur", () => setTimeout(() => { if (!$("#nCliSug").contains(document.activeElement)) $("#nCliSug").innerHTML = ""; }, 150));
+
     $("#pedForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       const g = (k) => nf[k].value.trim();
@@ -2390,8 +2611,9 @@ ${linkRastreio(e.codigo)}`),
           dlgPed.close();
           toast(`Pedido #${edPedId} atualizado`);
         } else {
-          const r = await api("POST", "pedido", { ...corpo, moeda: pedMoeda() });
+          const r = await api("POST", "pedido", { ...corpo, moeda: pedMoeda(), salvarCliente: $("#nSalvarCli").checked });
           D.pedidos.unshift(r.pedido);
+          if (Array.isArray(r.clientes)) D.clientes = r.clientes;
           pedFiltro = "";
           renderPedidos(); renderGeral();
           dlgPed.close();

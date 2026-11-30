@@ -40,6 +40,7 @@ const F = {
   naoDuplicados: path.join(DATA_DIR, "privado", "nao-duplicados.json"), // grupos marcados como "não são duplicados"
   pedidoStatus: path.join(DATA_DIR, "privado", "pedido-status.json"), // colunas do quadro de pedidos (situações)
   custos: path.join(DATA_DIR, "privado", "custos.json"), // último custo (R$) informado por SKU, sugerido nos pedidos seguintes
+  clientes: path.join(DATA_DIR, "privado", "clientes.json"), // cadastro de clientes (puxado pelo nome no novo pedido)
 };
 
 const inside = (base, file) => file === base || file.startsWith(base + path.sep);
@@ -429,6 +430,9 @@ function adminApi(req, res, rota) {
   }
   if (r === "POST pedido")return lerCorpoJSON(req, res, 65536, (d) => json(res, 200, pedidoManual(d)));
   if (r === "PUT pedido")return lerCorpoJSON(req, res, 65536, (d) => json(res, 200, alterarPedido(d)));
+  if (r === "POST cliente") return lerCorpoJSON(req, res, 65536, (d) => json(res, 200, salvarClienteCad(d)));
+  if (r === "DELETE cliente") return lerCorpoJSON(req, res, 4096, (d) => json(res, 200, excluirClienteCad(d.id)));
+  if (r === "POST clientes-dos-pedidos") return json(res, 200, clientesDosPedidos());
   if (r === "DELETE pedido") return lerCorpoJSON(req, res, 4096, (d) => json(res, 200, excluirPedido(d.id)));
   json(res, 404, { erro: "Rota desconhecida." });
 }
@@ -446,6 +450,7 @@ function dadosPainel(res) {
     pedidos: lerJSON(F.pedidos, []),
     pedidoStatus: listaStatus(),
     custos: lerJSON(F.custos, {}),
+    clientes: lerJSON(F.clientes, []),
     banner: lerJSON(F.banner, null) || {},
     naoDuplicados: lerJSON(F.naoDuplicados, []),
     ia: !!process.env.ANTHROPIC_API_KEY,
@@ -1106,7 +1111,9 @@ function novoPedido(req, res) {
 // Pedido lançado manualmente no painel (ex.: venda combinada direto no WhatsApp ou na loja)
 function pedidoManual(d) {
   if ("status" in d && !statusValido(d.status)) throw new Error("Situação inválida.");
-  return { ok: true, pedido: gravarPedido(d, "painel") };
+  const pedido = gravarPedido(d, "painel");
+  if (d.salvarCliente !== false) { try { lembrarCliente(pedido.cliente); } catch {} }
+  return { ok: true, pedido, clientes: lerJSON(F.clientes, []) };
 }
 
 /* ---------- Dados do cliente ---------- */
@@ -1250,6 +1257,68 @@ function alterarPedido(d) {
   p.alterado = new Date().toISOString();
   gravarJSON(F.pedidos, pedidos);
   return { ok: true, pedido: p };
+}
+
+/* ---------- Cadastro de clientes (privado) ----------
+   O nome é a chave: no novo pedido o cliente é puxado pelo nome, e os pedidos são ligados ao cadastro pelo nome. */
+const chaveNome = (s) => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
+function dadosClienteCad(d) {
+  const cli = limparCliente(d, true); // nada obrigatório além do nome; o que vier preenchido é conferido
+  if (!cli.nome) throw new Error("Informe o nome do cliente.");
+  cli.tabela = d.tabela === "varejo" ? "varejo" : "atacado"; // tabela de preço preferida nos pedidos
+  cli.nota = texto(d.nota, 2000);
+  return cli;
+}
+function salvarClienteCad(d) {
+  const lista = lerJSON(F.clientes, []);
+  const cli = dadosClienteCad(d || {});
+  const agora = new Date().toISOString();
+  const outro = lista.find((c) => chaveNome(c.nome) === chaveNome(cli.nome) && c.id !== d.id);
+  if (outro) throw new Error(`Já existe um cliente com o nome “${outro.nome}”. Abra o cadastro dele para editar.`);
+  let c = d.id ? lista.find((x) => x.id === d.id) : null;
+  if (d.id && !c) throw new Error("Cliente não encontrado.");
+  if (c) Object.assign(c, cli, { atualizado: agora });
+  else { c = { id: "c" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), ...cli, criado: agora, atualizado: agora }; lista.push(c); }
+  gravarJSON(F.clientes, lista);
+  return { ok: true, cliente: c, clientes: lista };
+}
+function excluirClienteCad(id) {
+  const lista = lerJSON(F.clientes, []);
+  gravarJSON(F.clientes, lista.filter((c) => c.id !== id));
+  return { ok: true, clientes: lerJSON(F.clientes, []) };
+}
+// Novo pedido no painel: cria o cliente pelo nome, ou completa os campos vazios do cadastro existente
+function lembrarCliente(cliente) {
+  if (!cliente || !cliente.nome) return;
+  const lista = lerJSON(F.clientes, []);
+  const agora = new Date().toISOString();
+  const c = lista.find((x) => chaveNome(x.nome) === chaveNome(cliente.nome));
+  if (c) { for (const [k, v] of Object.entries(cliente)) if (v && !c[k]) c[k] = v; c.atualizado = agora; }
+  else lista.push({ id: "c" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), ...cliente, tabela: "atacado", nota: "", criado: agora, atualizado: agora });
+  gravarJSON(F.clientes, lista);
+}
+// Monta o cadastro a partir dos pedidos já feitos (um por nome, com os dados do pedido mais recente)
+function clientesDosPedidos() {
+  const lista = lerJSON(F.clientes, []);
+  const tem = new Set(lista.map((c) => chaveNome(c.nome)));
+  const pedidos = lerJSON(F.pedidos, []).slice().sort((a, b) => String(b.data).localeCompare(String(a.data)));
+  const agora = new Date().toISOString();
+  let novos = 0;
+  for (const p of pedidos) {
+    const c = p.cliente || {}, k = chaveNome(c.nome);
+    if (!k || tem.has(k)) { // já existe: só completa campos vazios
+      const x = k && lista.find((y) => chaveNome(y.nome) === k);
+      if (x) for (const [kk, v] of Object.entries(c)) if (v && typeof v === "string" && !x[kk]) x[kk] = v;
+      continue;
+    }
+    tem.add(k);
+    const cli = {};
+    for (const [kk, v] of Object.entries(c)) if (typeof v === "string") cli[kk] = v;
+    lista.push({ id: "c" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6) + novos, ...cli, tabela: "atacado", nota: "", criado: agora, atualizado: agora });
+    novos++;
+  }
+  gravarJSON(F.clientes, lista);
+  return { ok: true, novos, clientes: lista };
 }
 
 function excluirPedido(id) {
