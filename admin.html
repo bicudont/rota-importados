@@ -426,7 +426,17 @@
         <div class="ped-bar">
           <div class="seg" role="group" aria-label="Modo de exibição"><button type="button" data-pv="quadro">▦ Quadro</button><button type="button" data-pv="lista">☰ Lista</button></div>
           <input class="field search" id="pedBusca" type="search" placeholder="Buscar por nº, cliente, cidade ou produto" aria-label="Buscar pedidos" />
+          <select class="field" id="pedPer" aria-label="Período dos pedidos" style="width:auto">
+            <option value="7">Últimos 7 dias</option><option value="30" selected>Últimos 30 dias</option><option value="90">Últimos 90 dias</option>
+            <option value="mes">Este mês</option><option value="mesant">Mês passado</option><option value="ano">Este ano</option><option value="anoant">Ano passado</option>
+            <option value="tudo">Todos os pedidos</option><option value="pers">Datas escolhidas</option>
+          </select>
+          <span id="pedPerDatas" style="display:none;gap:6px;align-items:center">
+            <label class="small">De <input class="field" type="date" id="pedDe" style="width:auto" /></label>
+            <label class="small">até <input class="field" type="date" id="pedAte" style="width:auto" /></label>
+          </span>
         </div>
+        <p class="muted small" id="pedResumo" style="margin:-4px 0 10px"></p>
         <div class="kb" id="pedQuadro"></div>
         <div id="pedListaBox">
           <div class="chips" id="pedFiltro"></div>
@@ -1421,15 +1431,35 @@
         </div>`;
     }
 
+    // Período exibido na aba Pedidos (padrão: últimos 30 dias)
+    function pedPeriodo() {
+      const v = $("#pedPer").value;
+      $("#pedPerDatas").style.display = v === "pers" ? "flex" : "none";
+      if (v === "tudo") return null;
+      if (v === "pers") {
+        let a = deIso($("#pedDe").value), b = deIso($("#pedAte").value);
+        if (a && b) { if (b < a) [a, b] = [b, a]; return [a, new Date(b.getFullYear(), b.getMonth(), b.getDate() + 1)]; }
+      }
+      const [ini, fim] = periodoPreset(v === "pers" ? "30" : v);
+      $("#pedDe").value = isoDia(ini); $("#pedAte").value = isoDia(new Date(+fim - 1));
+      return [ini, fim];
+    }
+    let pedPer = null;
+    // A busca procura em todos os pedidos (para achar um pedido antigo pelo número ou cliente)
+    const pedNoPer = (p) => { if (!pedPer || pedBusca) return true; const t = new Date(p.data); return t >= pedPer[0] && t < pedPer[1]; };
+    // Vendido (recebido em R$, US$ convertido pela cotação Pix) e lucro de uma lista de pedidos
+    const somaPeds = (lista) => lista.reduce((a, p) => { const c = contaPedido(p); a.v += c.receita || 0; a.l += c.lucro || 0; if (c.semCusto) a.sc++; return a; }, { v: 0, l: 0, sc: 0 });
+
     function renderQuadro() {
       const POR_COL = 40;
-      const lista = D.pedidos.filter(pedBate);
+      const lista = D.pedidos.filter((p) => pedNoPer(p) && pedBate(p));
       $("#pedQuadro").innerHTML = ST().map((s) => {
         const meus = lista.filter((p) => stDe(p).id === s.id);
         const lim = pedLimite[s.id] || POR_COL;
-        const soma = meus.filter((p) => p.moeda !== "USD" && p.total != null).reduce((t, p) => t + p.total, 0);
+        const t = somaPeds(meus);
+        const tot = meus.length ? `<br>Vendido ${brl(t.v)}<br>Lucro <b style="color:var(${t.l < 0 ? "--err" : "--ok"})">${brl(t.l)}</b>${t.sc ? ` <span title="${t.sc} pedido(s) com item sem custo: o lucro real é menor">⚠️</span>` : ""}` : "";
         return `<section class="kb__col" data-cor="${s.cor}" data-col="${esc(s.id)}" aria-label="${esc(s.nome)}">
-            <div class="kb__head"><h3>${esc(s.nome)}</h3><span>${meus.length} pedido${meus.length === 1 ? "" : "s"}${soma ? "<br>" + brl(soma) : ""}</span></div>
+            <div class="kb__head"><h3>${esc(s.nome)}</h3><span>${meus.length} pedido${meus.length === 1 ? "" : "s"}${tot}</span></div>
             <div class="kb__list">
               ${meus.length ? meus.slice(0, lim).map(cartaoHTML).join("") : `<div class="kb__vazio">${pedBusca ? "Nada encontrado" : "Arraste pedidos para cá"}</div>`}
               ${meus.length > lim ? `<button type="button" class="btn btn--sm kb__mais" data-mais="${esc(s.id)}">Mostrar mais ${Math.min(POR_COL, meus.length - lim)} de ${meus.length - lim}</button>` : ""}
@@ -1443,14 +1473,18 @@
       $("#pedQuadro").hidden = pedVista !== "quadro";
       $("#pedListaBox").hidden = pedVista !== "lista";
       if (pedFiltro && !ST().some((s) => s.id === pedFiltro)) pedFiltro = "";
+      pedPer = pedPeriodo();
       if (pedVista === "quadro") renderQuadro();
-      const base = D.pedidos.filter(pedBate);
+      const base = D.pedidos.filter((p) => pedNoPer(p) && pedBate(p));
+      // Resumo do período: só as situações que contam nas vendas
+      const venda = base.filter((p) => stDe(p).venda !== false), t = somaPeds(venda);
+      $("#pedResumo").innerHTML = `${base.length} pedido${base.length === 1 ? "" : "s"} ${pedBusca ? (base.length === 1 ? "encontrado" : "encontrados") + " (a busca olha todas as datas)" : pedPer ? `de ${dataBR(pedPer[0].toISOString())} a ${dataBR(new Date(+pedPer[1] - 1).toISOString())}` : "no total"} · Vendido <b>${brl(t.v)}</b> · Lucro <b style="color:var(${t.l < 0 ? "--err" : "--ok"})">${brl(t.l)}</b>${t.v ? ` (${Math.round((t.l / t.v) * 100)}%)` : ""}${ST().some((s) => s.venda === false) ? " <span title=\"Situações marcadas para não contar nas vendas ficam fora do resumo\">· sem cancelados</span>" : ""}${t.sc ? ` · ⚠️ ${t.sc} com item sem custo` : ""}`;
       const cont = (s) => base.filter((p) => !s || stDe(p).id === s).length;
       $("#pedFiltro").innerHTML = [["", "Todos"], ...ST().map((s) => [s.id, s.nome])].map(([k, v]) => `<button class="chip" data-pf="${esc(k)}" aria-pressed="${pedFiltro === k}">${esc(v)} (${cont(k)})</button>`).join("");
       const lista = base.filter((p) => !pedFiltro || stDe(p).id === pedFiltro);
       if (pedVista === "lista") $("#pedLista").innerHTML = lista.length
         ? lista.map(pedidoHTML).join("")
-        : `<div class="card empty">${!D.pedidos.length ? "Nenhum pedido registrado ainda. Eles aparecem aqui quando um cliente finaliza o carrinho no site." : pedBusca ? "Nenhum pedido encontrado." : "Nenhum pedido nesta situação."}</div>`;
+        : `<div class="card empty">${!D.pedidos.length ? "Nenhum pedido registrado ainda. Eles aparecem aqui quando um cliente finaliza o carrinho no site." : pedBusca ? "Nenhum pedido encontrado." : "Nenhum pedido neste período ou situação. Troque o período no filtro acima."}</div>`;
       // Detalhes abertos acompanham a alteração
       if ($("#dlgPedVer").open) {
         const p = D.pedidos.find((x) => x.id === pedVerId);
@@ -1472,6 +1506,8 @@
       renderPedidos();
     }));
     let pedBuscaT = null;
+    $("#pedPer").addEventListener("change", () => { pedLimite = {}; if (D) renderPedidos(); });
+    for (const id of ["#pedDe", "#pedAte"]) $(id).addEventListener("change", () => { pedLimite = {}; if (D) renderPedidos(); });
     $("#pedBusca").addEventListener("input", (e) => { clearTimeout(pedBuscaT); pedBuscaT = setTimeout(() => { pedBusca = e.target.value.trim(); pedLimite = {}; renderPedidos(); }, 150); });
 
     // Quadro: abrir detalhes, mover pela lista do cartão, arrastar entre colunas
