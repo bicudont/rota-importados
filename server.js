@@ -1188,6 +1188,19 @@ function enviosPedido(lista) {
     };
   }).filter((e) => e.transportadora || e.codigo || e.custo);
 }
+// Pagamentos recebidos do cliente (pode pagar em partes), na moeda do pedido: valor, data, forma e observação
+function pagamentosPedido(lista) {
+  if (!Array.isArray(lista)) return [];
+  return lista.slice(0, 50).map((x) => {
+    const data = new Date(x && x.data);
+    return {
+      valor: valorPedido(x && x.valor),
+      data: isNaN(data) ? new Date().toISOString() : data.toISOString(),
+      forma: texto(x && x.forma, 40),
+      obs: texto(x && x.obs, 200),
+    };
+  }).filter((x) => x.valor > 0);
+}
 // Guarda o último custo de cada SKU para sugerir no próximo pedido (e preencher os pedidos do site)
 function lembrarCustos(itens) {
   const novos = itens.filter((i) => i.sku && i.custo != null);
@@ -1227,6 +1240,7 @@ function gravarPedido(d, origem) {
     frete: origem === "painel" ? valorPedido(d.frete) : 0,
     desconto: origem === "painel" ? valorPedido(d.desconto) : 0,
     envios: origem === "painel" ? enviosPedido(d.envios) : [],
+    pagamentos: origem === "painel" ? pagamentosPedido(d.pagamentos) : [],
     total: 0,
     moeda: d.moeda === "USD" ? "USD" : "BRL",
     nota: origem === "painel" ? texto(d.nota, 2000) : "",
@@ -1251,6 +1265,7 @@ function alterarPedido(d) {
   if ("cliente" in d) p.cliente = limparCliente(d.cliente, true);
   if ("itens" in d) { p.itens = itensPedido(d.itens); lembrarCustos(p.itens); }
   if ("envios" in d) p.envios = enviosPedido(d.envios);
+  if ("pagamentos" in d) p.pagamentos = pagamentosPedido(d.pagamentos);
   if ("frete" in d) p.frete = valorPedido(d.frete);
   if ("desconto" in d) p.desconto = valorPedido(d.desconto);
   if (["itens", "frete", "desconto"].some((k) => k in d)) p.total = totalPedido(p);

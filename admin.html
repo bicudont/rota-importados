@@ -227,6 +227,14 @@
     .it--head { font-size: .75rem; font-weight: 600; color: var(--muted); padding: 0; border: 0; }
     .env { display: grid; grid-template-columns: 150px minmax(0,1fr) 112px 34px; gap: 8px; align-items: center; padding: 6px 0; }
     .env .field { min-height: 38px; padding: 6px 10px; }
+    .pag { display: grid; grid-template-columns: 150px minmax(0,1fr) 112px 34px; gap: 8px; align-items: center; padding: 6px 0; }
+    .pag .field { min-height: 38px; padding: 6px 10px; }
+    .pag-res { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: baseline; font-size: .92rem; }
+    .pg { display: inline-block; font-size: .78rem; font-weight: 600; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+    .pg--ok { background: #e7f6ec; color: var(--ok); }
+    .pg--falta { background: #fdecec; color: var(--err); }
+    .pg--mais { background: #fff4e0; color: var(--warn); }
+    @media (max-width: 560px) { .pag { grid-template-columns: minmax(0,1fr) 96px 34px; } .pag__forma { grid-column: 1 / -1; grid-row: 2; } }
     .lucro { display: grid; gap: 3px; background: #f4f7fb; border-radius: 10px; padding: 10px 12px; font-size: .9rem; }
     .lucro:empty { display: none; }
     .lucro div { display: flex; justify-content: space-between; gap: 10px; }
@@ -446,6 +454,9 @@
             <option value="7">Últimos 7 dias</option><option value="30" selected>Últimos 30 dias</option><option value="90">Últimos 90 dias</option>
             <option value="mes">Este mês</option><option value="mesant">Mês passado</option><option value="ano">Este ano</option><option value="anoant">Ano passado</option>
             <option value="tudo">Todos os pedidos</option><option value="pers">Datas escolhidas</option>
+          </select>
+          <select class="field" id="pedPag" aria-label="Filtrar pelo pagamento" style="width:auto">
+            <option value="">Pagamento: todos</option><option value="aberto">💰 Em aberto (devendo)</option><option value="quitado">✅ Quitados</option>
           </select>
           <span id="pedPerDatas" style="display:none;gap:6px;align-items:center">
             <label class="small">De <input class="field" type="date" id="pedDe" style="width:auto" /></label>
@@ -970,6 +981,13 @@
         <div class="muted small" id="nSub"></div>
         <div class="ped-total"><span>Total</span><b id="nTotal">—</b></div>
 
+        <h3 style="margin-top:6px" id="nPagsTit">Pagamentos do cliente</h3>
+        <p class="muted small" style="margin-top:-8px">Para quem paga em partes: lance cada valor recebido, com a data. O painel mostra quanto já foi pago e quanto falta.</p>
+        <div id="nPags"></div>
+        <datalist id="formasPag"><option>Pix</option><option>Dinheiro</option><option>Cartão</option><option>Transferência</option><option>Boleto</option><option>Dólar</option></datalist>
+        <button type="button" class="btn btn--sm" id="nPagAdd" style="justify-self:start">💰 + Adicionar pagamento</button>
+        <div class="pag-res" id="nPagRes"></div>
+
         <h3 style="margin-top:6px" id="nEnviosTit">Fretes e rastreio</h3>
         <p class="muted small" style="margin-top:-8px">O que a loja pagou em cada envio (sai do lucro) e o código de rastreio. Pode adicionar quantos envios precisar.</p>
         <div id="nEnvios"></div>
@@ -1457,7 +1475,30 @@
       return `<div class="order__items">${env.map((e) => `<div><span>🚚 ${esc(e.transportadora || "Envio")}${e.codigo ? ` · <a class="rast" href="${linkRastreio(e.codigo)}" target="_blank" rel="noopener" title="Rastrear">${esc(e.codigo)} ↗</a>` : ' <span class="muted">sem código</span>'}</span><span class="muted">${e.custo ? "custo " + brl(e.custo) : ""}</span></div>`).join("")}</div>`;
     }
 
-    let pedFiltro = "", pedBusca = "", pedLimite = {};
+    // Pagamentos do cliente (pode pagar em partes), na moeda do pedido.
+    // Só controla os pedidos que têm pelo menos um pagamento lançado (os antigos ficam como estavam).
+    function pagPedido(p) {
+      const pags = p.pagamentos || [];
+      const pago = Math.round(pags.reduce((s, x) => s + (x.valor || 0), 0) * 100) / 100;
+      const total = p.total || 0;
+      const falta = Math.round((total - pago) * 100) / 100;
+      return { pags, pago, falta, tem: pags.length > 0, quitado: pags.length > 0 && falta <= 0.005, aberto: pags.length > 0 && falta > 0.005 };
+    }
+    function pagBadge(p) {
+      const g = pagPedido(p);
+      if (!g.tem) return "";
+      if (g.falta > 0.005) return `<span class="pg pg--falta" title="Pago ${moedaPed(g.pago, p.moeda)} de ${moedaPed(p.total, p.moeda)}">Falta ${moedaPed(g.falta, p.moeda)}</span>`;
+      if (g.falta < -0.005) return `<span class="pg pg--mais" title="O cliente pagou mais que o total">Pago a mais ${moedaPed(-g.falta, p.moeda)}</span>`;
+      return `<span class="pg pg--ok">✅ Quitado</span>`;
+    }
+    function pagamentosHTML(p) {
+      const g = pagPedido(p);
+      if (!g.tem) return "";
+      return `<div class="order__items">${g.pags.map((x) => `<div><span>💰 ${dataBR(x.data)}${x.forma ? " · " + esc(x.forma) : ""}${x.obs ? ` <span class="muted">· ${esc(x.obs)}</span>` : ""}</span><span>${moedaPed(x.valor, p.moeda)}</span></div>`).join("")}
+        <div><b>Pago ${moedaPed(g.pago, p.moeda)}</b><span>${pagBadge(p)}</span></div></div>`;
+    }
+
+    let pedFiltro = "", pedBusca = "", pedLimite = {}, pedPagF = "";
     let pedVista = "quadro";
     try { pedVista = localStorage.getItem("rota-ped-vista") === "lista" ? "lista" : "quadro"; } catch {}
     const semAc = (s) => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
@@ -1472,14 +1513,16 @@
       return `<article class="order" data-pid="${p.id}">
             <div class="order__top">
               <div><h3>Pedido #${p.id} ${stBadge(p)}</h3><div class="muted small">${dataBR(p.data, true)} · ${p.origem === "painel" ? "Lançado no painel" : "Pelo site"}</div></div>
-              <b>${moedaPed(p.total, p.moeda)}</b>
+              <div style="text-align:right"><b>${moedaPed(p.total, p.moeda)}</b>${pagPedido(p).tem ? `<div>${pagBadge(p)}</div>` : ""}</div>
             </div>
             ${clienteHTML(p.cliente)}
             <div class="order__items">${p.itens.map((i) => `<div><span>${i.q}× ${esc(i.nome)}${i.variacao ? " (" + esc(i.variacao) + ")" : ""}${i.sku ? ` <span class="muted">[${esc(i.sku)}]</span>` : ""}${i.custo != null ? ` <span class="muted small">· custo ${brl(i.custo * i.q)}</span>` : ""}</span><span>${i.preco == null ? "sob consulta" : moedaPed(i.preco * i.q, p.moeda)}</span></div>`).join("")}${p.frete ? `<div class="muted"><span>Frete / entrega</span><span>${moedaPed(p.frete, p.moeda)}</span></div>` : ""}${p.desconto ? `<div class="muted"><span>Desconto</span><span>− ${moedaPed(p.desconto, p.moeda)}</span></div>` : ""}</div>
+            ${pagamentosHTML(p)}
             ${enviosHTML(p)}
             <div class="lucro">${lucroHTML(contaPedido(p))}</div>
             <div class="order__acts">
               <button class="btn btn--sm" data-acao="editar">✏️ Editar</button>
+              <button class="btn btn--sm" data-acao="pagar">💰 Pagamento</button>
               <button class="btn btn--sm" data-acao="frete">🚚 Frete e rastreio</button>
               <button class="btn btn--sm" data-acao="pdf">📄 PDF</button>
               <button class="btn btn--sm" data-acao="whats">💬 WhatsApp</button>
@@ -1497,6 +1540,7 @@
       const itens = p.itens.map((i) => `${i.q}× ${i.nome}`).join(" · ");
       return `<div class="kb__card" draggable="true" tabindex="0" data-pid="${p.id}" aria-label="Pedido #${p.id}, ${esc(c.nome || "sem nome")}. Enter abre os detalhes.">
           <div class="kb__top"><b>#${p.id}</b><b>${moedaPed(p.total, p.moeda)}</b></div>
+          ${pagPedido(p).tem ? `<div>${pagBadge(p)}</div>` : ""}
           <div class="kb__nome">${esc(c.nome || "Sem nome")}${c.cidade ? ` <span class="muted" style="font-weight:400">· ${esc(c.cidade)}</span>` : ""}</div>
           <div class="kb__itens" title="${esc(itens)}">${esc(itens)}</div>
           ${p.nota ? `<div class="kb__nota" title="${esc(p.nota)}">📝 ${esc(p.nota)}</div>` : ""}
@@ -1505,6 +1549,7 @@
           <div class="muted small">${dataBR(p.data, true)} · ${p.origem === "painel" ? "Painel" : "Site"}</div>
           <div class="kb__foot">
             <select class="field" data-st aria-label="Mover pedido #${p.id} para">${stOpcoes(stDe(p).id)}</select>
+            <button type="button" class="btn btn--sm" data-acao="pagar" title="Lançar pagamento" aria-label="Lançar pagamento do pedido #${p.id}">💰</button>
             <button type="button" class="btn btn--sm" data-acao="frete" title="Frete e rastreio" aria-label="Frete e rastreio do pedido #${p.id}">🚚</button>
             <button type="button" class="btn btn--sm" data-acao="whats" title="Texto para o WhatsApp" aria-label="WhatsApp do pedido #${p.id}">💬</button>
             <button type="button" class="btn btn--sm" data-acao="editar" title="Editar" aria-label="Editar pedido #${p.id}">✏️</button>
@@ -1527,7 +1572,13 @@
     }
     let pedPer = null;
     // A busca procura em todos os pedidos (para achar um pedido antigo pelo número ou cliente)
-    const pedNoPer = (p) => { if (!pedPer || pedBusca) return true; const t = new Date(p.data); return t >= pedPer[0] && t < pedPer[1]; };
+    const pedNoPer = (p) => {
+      if (pedPagF) { const g = pagPedido(p); if (pedPagF === "aberto" ? !g.aberto : !g.quitado) return false; }
+      if (!pedPer || pedBusca || pedPagF === "aberto") return true; // em aberto: mostra de todas as datas (dívida antiga não some)
+      const t = new Date(p.data); return t >= pedPer[0] && t < pedPer[1];
+    };
+    // Quanto falta receber dos pedidos com pagamento em aberto (em R$; US$ convertido pela cotação Pix)
+    const aReceber = (lista) => lista.reduce((a, p) => { const g = pagPedido(p); if (!g.aberto) return a; const c = p.moeda === "USD" ? cot("pix") || cot("efetivo") : null; a.v += g.falta * (p.moeda === "USD" ? (c ? c.rate : 0) : 1); a.n++; return a; }, { v: 0, n: 0 });
     // Vendido (recebido em R$, US$ convertido pela cotação Pix) e lucro de uma lista de pedidos
     const somaPeds = (lista) => lista.reduce((a, p) => { const c = contaPedido(p); a.v += c.receita || 0; a.l += c.lucro || 0; if (c.semCusto) a.sc++; return a; }, { v: 0, l: 0, sc: 0 });
 
@@ -1559,7 +1610,7 @@
       const base = D.pedidos.filter((p) => pedNoPer(p) && pedBate(p));
       // Resumo do período: só as situações que contam nas vendas
       const venda = base.filter((p) => stDe(p).venda !== false), t = somaPeds(venda);
-      $("#pedResumo").innerHTML = `${base.length} pedido${base.length === 1 ? "" : "s"} ${pedBusca ? (base.length === 1 ? "encontrado" : "encontrados") + " (a busca olha todas as datas)" : pedPer ? `de ${dataBR(pedPer[0].toISOString())} a ${dataBR(new Date(+pedPer[1] - 1).toISOString())}` : "no total"} · Vendido <b>${brl(t.v)}</b> · Lucro <b style="color:var(${t.l < 0 ? "--err" : "--ok"})">${brl(t.l)}</b>${t.v ? ` (${Math.round((t.l / t.v) * 100)}%)` : ""}${ST().some((s) => s.venda === false) ? " <span title=\"Situações marcadas para não contar nas vendas ficam fora do resumo\">· sem cancelados</span>" : ""}${t.sc ? ` · ⚠️ ${t.sc} com item sem custo` : ""}`;
+      $("#pedResumo").innerHTML = `${base.length} pedido${base.length === 1 ? "" : "s"} ${pedBusca ? (base.length === 1 ? "encontrado" : "encontrados") + " (a busca olha todas as datas)" : pedPer ? `de ${dataBR(pedPer[0].toISOString())} a ${dataBR(new Date(+pedPer[1] - 1).toISOString())}` : "no total"} · Vendido <b>${brl(t.v)}</b> · Lucro <b style="color:var(${t.l < 0 ? "--err" : "--ok"})">${brl(t.l)}</b>${t.v ? ` (${Math.round((t.l / t.v) * 100)}%)` : ""}${ST().some((s) => s.venda === false) ? " <span title=\"Situações marcadas para não contar nas vendas ficam fora do resumo\">· sem cancelados</span>" : ""}${t.sc ? ` · ⚠️ ${t.sc} com item sem custo` : ""}${(() => { const r = aReceber(D.pedidos.filter((p) => stDe(p).venda !== false)); return r.n ? ` · <a href="#" id="pedAReceber" title="Ver os pedidos com pagamento em aberto (de todas as datas)">💰 A receber <b style="color:var(--err)">${brl(r.v)}</b> (${r.n} pedido${r.n === 1 ? "" : "s"})</a>` : ""; })()}${pedPagF === "aberto" ? " · <i>mostrando os em aberto de todas as datas</i>" : ""}`;
       const cont = (s) => base.filter((p) => !s || stDe(p).id === s).length;
       $("#pedFiltro").innerHTML = [["", "Todos"], ...ST().map((s) => [s.id, s.nome])].map(([k, v]) => `<button class="chip" data-pf="${esc(k)}" aria-pressed="${pedFiltro === k}">${esc(v)} (${cont(k)})</button>`).join("");
       const lista = base.filter((p) => !pedFiltro || stDe(p).id === pedFiltro);
@@ -1588,6 +1639,8 @@
     }));
     let pedBuscaT = null;
     $("#pedPer").addEventListener("change", () => { pedLimite = {}; if (D) renderPedidos(); });
+    $("#pedPag").addEventListener("change", (e) => { pedPagF = e.target.value; pedLimite = {}; if (D) renderPedidos(); });
+    $("#pedResumo").addEventListener("click", (e) => { if (!e.target.closest("#pedAReceber")) return; e.preventDefault(); $("#pedPag").value = pedPagF = "aberto"; pedLimite = {}; renderPedidos(); });
     for (const id of ["#pedDe", "#pedAte"]) $(id).addEventListener("change", () => { pedLimite = {}; if (D) renderPedidos(); });
     $("#pedBusca").addEventListener("input", (e) => { clearTimeout(pedBuscaT); pedBuscaT = setTimeout(() => { pedBusca = e.target.value.trim(); pedLimite = {}; renderPedidos(); }, 150); });
 
@@ -1600,7 +1653,7 @@
       if (!card || e.target.closest("select, a")) return;
       const p = D.pedidos.find((x) => x.id === Number(card.dataset.pid));
       const ac = e.target.closest("[data-acao]");
-      if (ac) { if (ac.dataset.acao === "editar") abrirEdicaoPedido(p); if (ac.dataset.acao === "frete") abrirFretePedido(p); if (ac.dataset.acao === "whats") abrirTextoPedido(p); return; }
+      if (ac) { if (ac.dataset.acao === "editar") abrirEdicaoPedido(p); if (ac.dataset.acao === "frete") abrirFretePedido(p); if (ac.dataset.acao === "pagar") abrirPagPedido(p); if (ac.dataset.acao === "whats") abrirTextoPedido(p); return; }
       abrirPedidoVer(p);
     });
     qd.addEventListener("keydown", (e) => {
@@ -1850,6 +1903,7 @@ ${linkRastreio(e.codigo)}`),
         const p = D.pedidos.find((x) => x.id === Number(ac.closest("[data-pid]").dataset.pid));
         if (ac.dataset.acao === "editar") abrirEdicaoPedido(p);
         if (ac.dataset.acao === "frete") abrirFretePedido(p);
+        if (ac.dataset.acao === "pagar") abrirPagPedido(p);
         if (ac.dataset.acao === "whats") abrirTextoPedido(p);
         if (ac.dataset.acao === "pdf") pdfPedido(p, ac);
         return;
@@ -2249,7 +2303,7 @@ ${linkRastreio(e.codigo)}`),
     function abrirNovoPedido() {
       $("#pedForm").reset();
       $("#nStatus").innerHTML = stOpcoes(ST()[0].id);
-      nItens = []; nEnvios = []; $("#nEnvios").innerHTML = "";
+      nItens = []; nEnvios = []; $("#nEnvios").innerHTML = ""; nPags = []; $("#nPags").innerHTML = "";
       edPedId = null; moedaEd = null;
       $("#pedTitle").textContent = "Novo pedido";
       $("#nSalvar").textContent = "Salvar pedido";
@@ -2281,8 +2335,16 @@ ${linkRastreio(e.codigo)}`),
       nf.status.value = stDe(p).id; nf.nota.value = p.nota || "";
       nItens = p.itens.map((i) => ({ sku: i.sku, nome: i.nome, v: i.variacao || "", q: i.q, preco: i.preco, custo: i.custo == null ? null : i.custo, tabela: i.tabela || "" }));
       nEnvios = (p.envios || []).map((e) => ({ ...e }));
+      nPags = (p.pagamentos || []).map((x) => ({ ...x }));
       renderItensPed();
       renderEnviosPed();
+      renderPagsPed();
+    }
+    // Atalho 💰: abre a edição na parte de pagamentos, com uma linha nova já com o valor que falta
+    function abrirPagPedido(p) {
+      abrirEdicaoPedido(p);
+      $("#nPagAdd").click();
+      $("#nPagsTit").scrollIntoView({ block: "start" });
     }
     // Atalho 🚚: abre a edição já na parte de fretes, com uma linha nova se ainda não houver envio
     function abrirFretePedido(p) {
@@ -2357,10 +2419,49 @@ ${linkRastreio(e.codigo)}`),
     });
     $("#nEnvios").addEventListener("click", (e) => { const b = e.target.closest("[data-rme]"); if (b) { nEnvios.splice(b.closest("[data-e]").dataset.e, 1); renderEnviosPed(); } });
 
+    // Pagamentos do cliente (na moeda do pedido)
+    let nPags = [];
+    const hojeIso = () => isoDia(new Date());
+    function renderPagsPed() {
+      const simb = pedMoeda() === "USD" ? "US$" : "R$";
+      $("#nPags").innerHTML = nPags.map((x, k) => `<div class="pag" data-pg="${k}">
+          <input class="field" data-pk="data" type="date" value="${esc(String(x.data || "").slice(0, 10))}" aria-label="Data do pagamento ${k + 1}" />
+          <div class="pag__forma" style="display:flex;gap:8px;min-width:0"><input class="field" data-pk="forma" list="formasPag" value="${esc(x.forma || "")}" placeholder="Forma (Pix, dinheiro…)" maxlength="40" aria-label="Forma do pagamento ${k + 1}" style="flex:1;min-width:0" /><input class="field" data-pk="obs" value="${esc(x.obs || "")}" placeholder="Obs." maxlength="200" aria-label="Observação do pagamento ${k + 1}" style="flex:1;min-width:0" /></div>
+          <input class="field" data-pk="valor" inputmode="decimal" value="${vBR(x.valor)}" placeholder="Valor (${simb})" aria-label="Valor do pagamento ${k + 1} em ${simb}" />
+          <button type="button" class="x" data-rmp aria-label="Remover pagamento ${k + 1}">×</button>
+        </div>`).join("");
+      resumoPagsPed();
+    }
+    function totalForm() {
+      const sub = nItens.reduce((s, i) => s + (i.preco || 0) * i.q, 0);
+      const frete = numOuNull(nf.frete.value) || 0, desc = numOuNull(nf.desconto.value) || 0;
+      return Math.max(0, Math.round((sub + frete - desc) * 100) / 100);
+    }
+    function resumoPagsPed() {
+      if (!nPags.length) { $("#nPagRes").innerHTML = ""; return; }
+      const g = pagPedido({ pagamentos: nPags.map((x) => ({ valor: x.valor || 0 })), total: totalForm() });
+      const m = pedMoeda();
+      $("#nPagRes").innerHTML = `<span>Pago <b>${moedaPed(g.pago, m)}</b> de ${moedaPed(totalForm(), m)}</span>${pagBadge({ pagamentos: nPags.map((x) => ({ valor: x.valor || 0 })), total: totalForm(), moeda: m })}`;
+    }
+    $("#nPagAdd").addEventListener("click", () => {
+      const falta = pagPedido({ pagamentos: nPags.map((x) => ({ valor: x.valor || 0 })), total: totalForm() }).falta;
+      nPags.push({ valor: falta > 0 ? falta : null, data: hojeIso(), forma: "", obs: "" });
+      renderPagsPed();
+      const ult = $$("#nPags [data-pk=valor]").pop(); if (ult) { ult.focus(); ult.select(); }
+    });
+    $("#nPags").addEventListener("input", (e) => {
+      const row = e.target.closest("[data-pg]"), k = e.target.dataset.pk;
+      if (!row || !k) return;
+      nPags[row.dataset.pg][k] = k === "valor" ? numOuNull(e.target.value) : e.target.value;
+      if (k === "valor") resumoPagsPed();
+    });
+    $("#nPags").addEventListener("click", (e) => { const b = e.target.closest("[data-rmp]"); if (b) { nPags.splice(b.closest("[data-pg]").dataset.pg, 1); renderPagsPed(); } });
+
     function totalPed() {
       const sub = nItens.reduce((s, i) => s + (i.preco || 0) * i.q, 0);
       const frete = numOuNull(nf.frete.value) || 0, desc = numOuNull(nf.desconto.value) || 0;
       const t = Math.max(0, sub + frete - desc);
+      if (typeof nPags !== "undefined" && nPags.length) resumoPagsPed();
       const simb = pedMoeda() === "USD" ? "US$" : "R$";
       $("#nFreteLbl").textContent = `Frete / entrega (${simb})`;
       $("#nDescLbl").textContent = `Desconto (${simb})`;
@@ -2602,10 +2703,12 @@ ${linkRastreio(e.codigo)}`),
       if (!nItens.length) return erro("Adicione pelo menos um item.", $("#nBusca"));
       const frete = numOuNull(g("frete")), desconto = numOuNull(g("desconto"));
       if ((frete != null && !(frete >= 0)) || (desconto != null && !(desconto >= 0))) return erro("Frete e desconto: use só números, ex.: 15,00.", nf.frete);
+      if (nPags.some((x) => x.valor != null && !(x.valor > 0))) return erro("Pagamentos: use só números maiores que zero, ex.: 150,00.", $$("#nPags [data-pk=valor]").find((i) => { const v = numOuNull(i.value); return v != null && !(v > 0); }));
+      if (nItens.some((i) => i.custo != null && !(i.custo >= 0)) || nEnvios.some((e) => e.custo != null && !(e.custo >= 0))) return erro("Custos: use só números, ex.: 120,50.");
       $("#nErro").hidden = true;
       $("#nSalvar").disabled = true;
-      if (nItens.some((i) => i.custo != null && !(i.custo >= 0)) || nEnvios.some((e) => e.custo != null && !(e.custo >= 0))) return erro("Custos: use só números, ex.: 120,50.");
-      const corpo = { cliente, itens: nItens, frete: frete || 0, desconto: desconto || 0, envios: nEnvios, status: g("status"), nota: g("nota") };
+      const pagamentos = nPags.filter((x) => x.valor > 0).map((x) => ({ valor: x.valor, data: x.data ? x.data.length === 10 ? x.data + "T12:00:00" : x.data : new Date().toISOString(), forma: x.forma || "", obs: x.obs || "" }));
+      const corpo = { cliente, itens: nItens, frete: frete || 0, desconto: desconto || 0, envios: nEnvios, pagamentos, status: g("status"), nota: g("nota") };
       try {
         D.custos = D.custos || {};
         for (const i of nItens) if (i.sku && i.custo != null) D.custos[i.sku] = i.custo; // o servidor também lembra
