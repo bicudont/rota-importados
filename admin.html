@@ -496,6 +496,8 @@
         <div class="toolbar" style="flex-wrap:wrap;gap:8px;align-items:center;margin:-6px 0 12px">
           <label class="small">De <input class="field" type="date" id="rDe" style="width:auto" /></label>
           <label class="small">até <input class="field" type="date" id="rAte" style="width:auto" /></label>
+          <span class="small muted" style="margin-left:6px">Situações:</span>
+          <span id="rSt" style="display:flex;gap:6px;flex-wrap:wrap" role="group" aria-label="Situações que entram nos Resultados"></span>
           <span style="flex:1"></span>
           <button class="btn btn--sm" id="rCsvPed" title="Uma linha por pedido, com cliente, valores, custos, lucro e rastreio">⬇️ Pedidos (planilha)</button>
           <button class="btn btn--sm" id="rCsvItens" title="Uma linha por item vendido, com marca, departamento, custo e lucro">⬇️ Itens vendidos (planilha)</button>
@@ -1441,6 +1443,10 @@
     const ST = () => (D && Array.isArray(D.pedidoStatus) && D.pedidoStatus.length ? D.pedidoStatus : STATUS_PADRAO);
     // Pedido com situação que não existe mais (ex.: dados antigos) aparece na primeira coluna
     const stDe = (p) => ST().find((s) => s.id === p.status) || ST()[0];
+    // Situação que conta nas vendas (Resultados, lucro, resumos): nunca as de cancelamento/devolução, mesmo se marcadas
+    const ehCancel = (s) => /cancel|devolu|devolvid|estorn|desist|reembols/i.test(semAcS(s && s.nome) + " " + (s && s.id));
+    const semAcS = (t) => String(t || "").normalize("NFD").replace(/[̀-ͯ]/g, "");
+    const contaVenda = (s) => !!s && s.venda !== false && !ehCancel(s);
     const stBadge = (p) => { const s = stDe(p); return `<span class="st" data-cor="${s.cor}">${esc(s.nome)}</span>`; };
     const stOpcoes = (atual) => ST().map((s) => `<option value="${esc(s.id)}"${s.id === atual ? " selected" : ""}>${esc(s.nome)}</option>`).join("");
     const moedaPed = (v, m) => (v == null ? "sob consulta" : m === "USD" ? usd(v) : brl(v));
@@ -1589,7 +1595,7 @@
         const meus = lista.filter((p) => stDe(p).id === s.id);
         const lim = pedLimite[s.id] || POR_COL;
         const t = somaPeds(meus);
-        const tot = meus.length ? `<br>Vendido ${brl(t.v)}<br>Lucro <b style="color:var(${t.l < 0 ? "--err" : "--ok"})">${brl(t.l)}</b>${t.sc ? ` <span title="${t.sc} pedido(s) com item sem custo: o lucro real é menor">⚠️</span>` : ""}` : "";
+        const tot = !contaVenda(s) ? (meus.length ? `<br><span title="Esta situação fica fora dos Resultados, do lucro e dos resumos">🚫 não conta nas vendas</span>` : "") : meus.length ? `<br>Vendido ${brl(t.v)}<br>Lucro <b style="color:var(${t.l < 0 ? "--err" : "--ok"})">${brl(t.l)}</b>${t.sc ? ` <span title="${t.sc} pedido(s) com item sem custo: o lucro real é menor">⚠️</span>` : ""}` : "";
         return `<section class="kb__col" data-cor="${s.cor}" data-col="${esc(s.id)}" aria-label="${esc(s.nome)}">
             <div class="kb__head"><h3>${esc(s.nome)}</h3><span>${meus.length} pedido${meus.length === 1 ? "" : "s"}${tot}</span></div>
             <div class="kb__list">
@@ -1609,8 +1615,8 @@
       if (pedVista === "quadro") renderQuadro();
       const base = D.pedidos.filter((p) => pedNoPer(p) && pedBate(p));
       // Resumo do período: só as situações que contam nas vendas
-      const venda = base.filter((p) => stDe(p).venda !== false), t = somaPeds(venda);
-      $("#pedResumo").innerHTML = `${base.length} pedido${base.length === 1 ? "" : "s"} ${pedBusca ? (base.length === 1 ? "encontrado" : "encontrados") + " (a busca olha todas as datas)" : pedPer ? `de ${dataBR(pedPer[0].toISOString())} a ${dataBR(new Date(+pedPer[1] - 1).toISOString())}` : "no total"} · Vendido <b>${brl(t.v)}</b> · Lucro <b style="color:var(${t.l < 0 ? "--err" : "--ok"})">${brl(t.l)}</b>${t.v ? ` (${Math.round((t.l / t.v) * 100)}%)` : ""}${ST().some((s) => s.venda === false) ? " <span title=\"Situações marcadas para não contar nas vendas ficam fora do resumo\">· sem cancelados</span>" : ""}${t.sc ? ` · ⚠️ ${t.sc} com item sem custo` : ""}${(() => { const r = aReceber(D.pedidos.filter((p) => stDe(p).venda !== false)); return r.n ? ` · <a href="#" id="pedAReceber" title="Ver os pedidos com pagamento em aberto (de todas as datas)">💰 A receber <b style="color:var(--err)">${brl(r.v)}</b> (${r.n} pedido${r.n === 1 ? "" : "s"})</a>` : ""; })()}${pedPagF === "aberto" ? " · <i>mostrando os em aberto de todas as datas</i>" : ""}`;
+      const venda = base.filter((p) => contaVenda(stDe(p))), t = somaPeds(venda);
+      $("#pedResumo").innerHTML = `${base.length} pedido${base.length === 1 ? "" : "s"} ${pedBusca ? (base.length === 1 ? "encontrado" : "encontrados") + " (a busca olha todas as datas)" : pedPer ? `de ${dataBR(pedPer[0].toISOString())} a ${dataBR(new Date(+pedPer[1] - 1).toISOString())}` : "no total"} · Vendido <b>${brl(t.v)}</b> · Lucro <b style="color:var(${t.l < 0 ? "--err" : "--ok"})">${brl(t.l)}</b>${t.v ? ` (${Math.round((t.l / t.v) * 100)}%)` : ""}${ST().some((s) => !contaVenda(s)) ? " <span title=\"Situações marcadas para não contar nas vendas ficam fora do resumo\">· sem cancelados</span>" : ""}${t.sc ? ` · ⚠️ ${t.sc} com item sem custo` : ""}${(() => { const r = aReceber(D.pedidos.filter((p) => contaVenda(stDe(p)))); return r.n ? ` · <a href="#" id="pedAReceber" title="Ver os pedidos com pagamento em aberto (de todas as datas)">💰 A receber <b style="color:var(--err)">${brl(r.v)}</b> (${r.n} pedido${r.n === 1 ? "" : "s"})</a>` : ""; })()}${pedPagF === "aberto" ? " · <i>mostrando os em aberto de todas as datas</i>" : ""}`;
       const cont = (s) => base.filter((p) => !s || stDe(p).id === s).length;
       $("#pedFiltro").innerHTML = [["", "Todos"], ...ST().map((s) => [s.id, s.nome])].map(([k, v]) => `<button class="chip" data-pf="${esc(k)}" aria-pressed="${pedFiltro === k}">${esc(v)} (${cont(k)})</button>`).join("");
       const lista = base.filter((p) => !pedFiltro || stDe(p).id === pedFiltro);
@@ -1712,7 +1718,7 @@
             <button type="button" class="btn btn--danger" data-rm ${stEd.length === 1 ? "disabled" : ""} aria-label="Remover ${esc(s.nome)}" title="Remover">×</button>
           </div>
           <div class="muted small" style="grid-column:2/-1;margin-top:-4px;display:flex;gap:12px;flex-wrap:wrap;align-items:center">
-            <label class="switch" style="font-size:.85rem"><input type="checkbox" data-k="venda" ${s.venda !== false ? "checked" : ""} /> Conta nas vendas (Resultados)</label>
+            ${ehCancel(s) ? `<span style="font-size:.85rem">🚫 Não conta nas vendas (cancelamento)</span>` : `<label class="switch" style="font-size:.85rem"><input type="checkbox" data-k="venda" ${s.venda !== false ? "checked" : ""} /> Conta nas vendas (Resultados)</label>`}
             ${[s.id && n(s.id) ? `${n(s.id)} pedido${n(s.id) === 1 ? "" : "s"} nesta situação` : "", i === 0 ? "recebe os pedidos novos" : ""].filter(Boolean).join(" · ")}
           </div>
         </div>`).join("");
@@ -1971,8 +1977,16 @@ ${linkRastreio(e.codigo)}`),
     const passoBonito = (bruto) => { const p = Math.pow(10, Math.floor(Math.log10(bruto || 1))), f = bruto / p; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * p; };
     const tipAttr = (html) => `data-tip="${esc(html)}" tabindex="0"`;
 
+    // Situações desmarcadas no filtro dos Resultados (lembrado neste navegador)
+    let rStFora = new Set();
+    try { rStFora = new Set(JSON.parse(localStorage.getItem("rota-res-st-fora") || "[]")); } catch {}
+    function renderRSt() {
+      $("#rSt").innerHTML = ST().map((s) => contaVenda(s)
+        ? `<button type="button" class="chip" data-rst="${esc(s.id)}" aria-pressed="${!rStFora.has(s.id)}">${esc(s.nome)}</button>`
+        : `<button type="button" class="chip" disabled aria-pressed="false" title="Cancelamentos e situações marcadas para não contar ficam sempre fora">🚫 ${esc(s.nome)}</button>`).join("");
+    }
     const pedsVenda = (ini, fim) => {
-      const venda = new Set(ST().filter((s) => s.venda !== false).map((s) => s.id));
+      const venda = new Set(ST().filter((s) => contaVenda(s) && !rStFora.has(s.id)).map((s) => s.id));
       return D.pedidos.filter((p) => { const t = new Date(p.data); return t >= ini && t < fim && venda.has(stDe(p).id); });
     };
     // Cliente = telefone (só dígitos) ou, sem telefone, o nome
@@ -1992,6 +2006,7 @@ ${linkRastreio(e.codigo)}`),
     function renderResultados() {
       if (!D) return;
       const [ini, fim] = periodoRes();
+      renderRSt();
       const peds = pedsVenda(ini, fim);
       const r = resumoPeriodo(peds), { contas, fat, lucro } = r;
       // Período anterior, do mesmo tamanho, para comparar
@@ -2005,7 +2020,7 @@ ${linkRastreio(e.codigo)}`),
       const freteCob = peds.reduce((s, p) => s + (p.frete || 0) * (p.moeda === "USD" ? ((cot("pix") || cot("efetivo") || {}).rate || 0) : 1), 0);
       const desc = peds.reduce((s, p) => s + (p.desconto || 0) * (p.moeda === "USD" ? ((cot("pix") || cot("efetivo") || {}).rate || 0) : 1), 0);
       const site = peds.filter((p) => p.origem !== "painel").length;
-      const fora = ST().filter((s) => s.venda === false).map((s) => "“" + s.nome + "”");
+      const fora = ST().filter((s) => !contaVenda(s) || rStFora.has(s.id)).map((s) => "“" + s.nome + "”");
       $("#rNota").innerHTML = `Conta os pedidos de ${dataBR(ini.toISOString())} a ${dataBR(new Date(+fim - 1).toISOString())}${fora.length ? `, menos as situações ${esc(fora.join(", "))}` : ""} (ajuste em Pedidos → ⚙️ Situações). Lucro = recebido − custo dos produtos − frete pago. ▲▼ = comparado aos ${Math.round((fim - ini) / DIA)} dias anteriores.`
         + (contas.some((x) => x.c.usd) ? " Pedidos em US$ são convertidos pela cotação Pix atual." : "");
       const tile = (v, t, sub, cor) => `<div class="stat" style="cursor:default"><b${cor ? ` style="color:var(${cor})"` : ""}>${v}</b><span>${t}</span>${sub ? `<small>${sub}</small>` : ""}</div>`;
@@ -2132,7 +2147,7 @@ ${linkRastreio(e.codigo)}`),
         ["Pedido", "Data", "Hora", "Dia da semana", "Situação", "Conta nas vendas", "Origem", "Moeda", "Cliente", "Telefone", "Documento", "Cidade", "Estado", "País", "CEP", "Nº da compra do cliente", "Itens (linhas)", "Unidades", "Subtotal", "Frete cobrado", "Desconto", "Total", "Recebido R$", "Custo produtos R$", "Custo frete R$", "Lucro R$", "Margem %", "Itens sem custo", "Transportadora", "Rastreio", "Produtos", "Anotação"],
         peds.map((p) => {
           const c = p.cliente || {}, cc = contaPedido(p), s = stDe(p), env = p.envios || [];
-          return [p.id, ...dataHora(p), s.nome, s.venda === false ? "Não" : "Sim", p.origem === "painel" ? "Painel" : "Site", p.moeda === "USD" ? "US$" : "R$",
+          return [p.id, ...dataHora(p), s.nome, !contaVenda(s) ? "Não" : "Sim", p.origem === "painel" ? "Painel" : "Site", p.moeda === "USD" ? "US$" : "R$",
             c.nome || "", c.telefone || "", c.doc || "", c.cidade || "", c.estado || "", c.pais || "", c.cep || "", anteriores.get(p.id),
             p.itens.length, p.itens.reduce((t, i) => t + (i.q || 0), 0), p.itens.reduce((t, i) => t + (i.preco || 0) * i.q, 0), p.frete || 0, p.desconto || 0, p.total,
             cc.receita, cc.custoItens, cc.custoFrete, cc.lucro, cc.margem == null ? null : cc.margem * 100, cc.semCusto,
@@ -2150,7 +2165,7 @@ ${linkRastreio(e.codigo)}`),
         for (const i of p.itens) {
           const pr = i.sku ? idx.get(i.sku) : null;
           const totR = i.preco == null ? null : i.preco * i.q * tx;
-          linhas.push([p.id, ...dataHora(p), s.nome, s.venda === false ? "Não" : "Sim", p.origem === "painel" ? "Painel" : "Site", c.nome || "", c.cidade || "", c.estado || "", c.pais || "",
+          linhas.push([p.id, ...dataHora(p), s.nome, !contaVenda(s) ? "Não" : "Sim", p.origem === "painel" ? "Painel" : "Site", c.nome || "", c.cidade || "", c.estado || "", c.pais || "",
             i.sku || "", i.nome, i.variacao || "", pr ? pr.brand || "" : "", pr ? pr.sector || "" : "", pr ? pr.subsector || "" : "",
             i.q, p.moeda === "USD" ? "US$" : "R$", i.preco, i.preco == null ? null : i.preco * i.q, totR,
             i.custo, i.custo == null ? null : i.custo * i.q, totR == null || i.custo == null ? null : totR - i.custo * i.q,
@@ -2245,6 +2260,15 @@ ${linkRastreio(e.codigo)}`),
       }).join("")}</svg>`;
     }
     $("#rPeriodo").addEventListener("change", renderResultados);
+    $("#rSt").addEventListener("click", (e) => {
+      const b = e.target.closest("[data-rst]");
+      if (!b) return;
+      const id = b.dataset.rst;
+      rStFora.has(id) ? rStFora.delete(id) : rStFora.add(id);
+      if (ST().filter(contaVenda).every((s) => rStFora.has(s.id))) rStFora.delete(id); // deixa pelo menos uma marcada
+      try { localStorage.setItem("rota-res-st-fora", JSON.stringify([...rStFora])); } catch {}
+      renderResultados();
+    });
     for (const id of ["#rDe", "#rAte"]) $(id).addEventListener("change", () => { $("#rPeriodo").value = "pers"; renderResultados(); });
     let resizeRes = null;
     addEventListener("resize", () => { clearTimeout(resizeRes); resizeRes = setTimeout(() => { if (!$('[data-sec="resultados"]').hidden) renderResultados(); }, 200); });
@@ -2537,7 +2561,7 @@ ${linkRastreio(e.codigo)}`),
         const k = chaveCliNome(p.cliente && p.cliente.nome); if (!k) continue;
         const a = m.get(k) || { peds: [], total: 0, lucro: 0, ultimo: "" };
         a.peds.push(p);
-        if (stDe(p).venda !== false) { const c = contaPedido(p); a.total += c.receita || 0; a.lucro += c.lucro || 0; }
+        if (contaVenda(stDe(p))) { const c = contaPedido(p); a.total += c.receita || 0; a.lucro += c.lucro || 0; }
         if (String(p.data) > a.ultimo) a.ultimo = String(p.data);
         m.set(k, a);
       }
