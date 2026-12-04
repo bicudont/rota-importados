@@ -292,8 +292,29 @@ function senhaOk(given) {
   return crypto.timingSafeEqual(a, b);
 }
 
-const SESSAO_MS = 12 * 3600 * 1000;
-const sessoes = new Map(); // token -> expira em
+// Sessão assinada (não fica na memória): sobrevive a reinícios do servidor e a cada deploy.
+// Vale 30 dias e se renova sozinha enquanto o painel é usado. Trocar a ADMIN_SENHA desloga todo mundo.
+const SESSAO_MS = 30 * 24 * 3600 * 1000;
+const chaveSessao = () => crypto.createHash("sha256").update("rota-sessao|" + (process.env.SESSAO_SEGREDO || "") + "|" + SENHA).digest();
+const assinarSessao = (corpo) => crypto.createHmac("sha256", chaveSessao()).update(corpo).digest("base64url");
+function novaSessao() {
+  const corpo = Date.now() + SESSAO_MS + "." + crypto.randomBytes(12).toString("hex");
+  return corpo + "." + assinarSessao(corpo);
+}
+const revogadas = new Set(); // sessões encerradas com "Sair" (até o próximo reinício; o cookie também é apagado)
+function sessaoValida(t) {
+  const m = /^(\d{13})\.([0-9a-f]{24})\.([A-Za-z0-9_-]{43})$/.exec(t || "");
+  if (!m || revogadas.has(t)) return 0;
+  const esperado = Buffer.from(assinarSessao(m[1] + "." + m[2]));
+  const dado = Buffer.from(m[3]);
+  if (esperado.length !== dado.length || !crypto.timingSafeEqual(esperado, dado)) return 0;
+  const exp = Number(m[1]);
+  return exp > Date.now() ? exp : 0;
+}
+const cookieSessao = (req, token, maxAge) => {
+  const seguro = req.headers["x-forwarded-proto"] === "https" || req.socket.encrypted ? "; Secure" : "";
+  return `rota_adm=${token}; Path=/admin; HttpOnly; SameSite=Strict; Max-Age=${maxAge}${seguro}`;
+};
 const falhas = new Map(); // ip -> { n, ate }
 
 const ipDe = (req) => String(req.headers["x-forwarded-for"] || req.socket.remoteAddress || "").split(",")[0].trim();
@@ -302,12 +323,11 @@ const cookie = (req, nome) => {
   return m ? m[1] : "";
 };
 
-function logado(req) {
-  const t = cookie(req, "rota_adm");
-  const exp = t && sessoes.get(t);
-  if (exp && exp > Date.now()) return true;
-  if (t) sessoes.delete(t);
-  return false;
+const logado = (req) => sessaoValida(cookie(req, "rota_adm")) > 0;
+// Renova a sessão em uso quando passou da metade do prazo (quem usa o painel não é deslogado)
+function renovarSessao(req, res) {
+  const exp = sessaoValida(cookie(req, "rota_adm"));
+  if (exp && exp - Date.now() < SESSAO_MS / 2) res.setHeader("Set-Cookie", cookieSessao(req, novaSessao(), SESSAO_MS / 1000));
 }
 
 // Painel: sessão (cookie) + cabeçalho x-rota nas alterações (impede envio a partir de outros sites).
@@ -368,19 +388,18 @@ function adminApi(req, res, rota) {
         return json(res, 401, { erro: "Senha incorreta." });
       }
       falhas.delete(ipDe(req));
-      const token = crypto.randomBytes(32).toString("hex");
-      sessoes.set(token, Date.now() + SESSAO_MS);
-      const seguro = req.headers["x-forwarded-proto"] === "https" || req.socket.encrypted ? "; Secure" : "";
-      json(res, 200, { ok: true }, { "Set-Cookie": `rota_adm=${token}; Path=/admin; HttpOnly; SameSite=Strict; Max-Age=${SESSAO_MS / 1000}${seguro}` });
+      json(res, 200, { ok: true }, { "Set-Cookie": cookieSessao(req, novaSessao(), SESSAO_MS / 1000) });
     });
   }
   if (rota === "logout" && req.method === "POST") {
-    sessoes.delete(cookie(req, "rota_adm"));
-    return json(res, 200, { ok: true }, { "Set-Cookie": "rota_adm=; Path=/admin; HttpOnly; SameSite=Strict; Max-Age=0" });
+    const t = cookie(req, "rota_adm");
+    if (t) revogadas.add(t);
+    return json(res, 200, { ok: true }, { "Set-Cookie": cookieSessao(req, "", 0) });
   }
-  if (rota === "sessao") return json(res, 200, { logado: logado(req) });
+  if (rota === "sessao") { renovarSessao(req, res); return json(res, 200, { logado: logado(req) }); }
 
   if (!autorizado(req)) return json(res, 401, { erro: "Sessão expirada. Entre novamente." });
+  renovarSessao(req, res);
 
   const r = `${req.method} ${rota}`;
   if (r === "GET dados") return dadosPainel(res);
