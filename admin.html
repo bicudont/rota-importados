@@ -1806,17 +1806,22 @@
     }
     function textoPedido(p) {
       const { m, sub, total, consulta, cartao, n } = valoresPedido(p);
-      const c = p.cliente || {};
       const loja = D.site.nome || (window.STORE && window.STORE.nome) || "Rota Importados";
+      // Pagamentos em partes: cada valor recebido (data, forma, obs.), o total pago e o que falta
+      const g = pagPedido(p);
+      const pags = !g.tem ? [] : [
+        "",
+        "💰 *Pagamentos recebidos:*",
+        ...g.pags.map((x) => `• ${dataBR(x.data)} — ${m(x.valor)}${x.forma ? ` (${x.forma})` : ""}${x.obs ? ` · ${x.obs}` : ""}`),
+        `*Total pago: ${m(g.pago)}*`,
+        g.falta > 0.005 ? `⚠️ *Falta pagar: ${m(g.falta)}*` : g.falta < -0.005 ? `Pago a mais: ${m(-g.falta)}` : "✅ *Pagamento quitado*",
+      ];
       const linhas = [
+        // Sem dados do cliente (nome, documento, endereço): só o número do pedido
         `🛒 *Pedido #${p.id} — ${loja}*`,
         dataBR(p.data),
         "",
         // null = linha que não se aplica (some); "" = linha em branco entre blocos
-        c.nome ? `*Cliente:* ${c.nome}` : null,
-        c.doc ? `*${c.docTipo || "Documento"}:* ${c.doc}` : null,
-        enderecoTxt(c) ? `*${c.rua ? "Endereço" : "Cidade"}:* ${enderecoTxt(c)}` : null,
-        "",
         "*Itens:*",
         ...p.itens.map((i) => `• ${i.q}x ${i.nome}${i.variacao ? ` (${i.variacao})` : ""} — ${i.preco == null ? "sob consulta" : `${m(i.preco)} un.${i.q > 1 ? ` · total ${m(i.preco * i.q)}` : ""}`}`),
         "",
@@ -1825,6 +1830,7 @@
         p.desconto ? `Desconto: − ${m(p.desconto)}` : null,
         `*Total${p.moeda === "USD" ? "" : " no Pix"}: ${m(total)}*${consulta ? " + itens sob consulta" : ""}`,
         cartao ? `No cartão: ${brl(cartao)}${n > 1 ? ` em até ${n}x de ${brl(Math.round((cartao / n) * 100) / 100)}` : ""}` : null,
+        ...pags,
         "",
         ...(p.envios || []).filter((e) => e.codigo).map((e) => `🚚 *Rastreio${e.transportadora ? " " + e.transportadora : ""}:* ${e.codigo}
 ${linkRastreio(e.codigo)}`),
