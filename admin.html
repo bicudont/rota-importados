@@ -2098,7 +2098,9 @@ ${linkRastreio(e.codigo)}`),
       }
       const cta = $("#dvCta").value.trim();
       if (cta) L.push("", cta);
-      const was = dvWas();
+      // Números que já vão no link de um vendedor marcado não se repetem no bloco "Peça pelo WhatsApp"
+      const doVend = new Set([["#dvVend1", "#dvVend1Tel"], ["#dvVend2", "#dvVend2Tel"]].filter(([c]) => $(c).checked).map(([, t]) => soDigDv($(t).value)));
+      const was = dvWas().filter((n) => !doVend.has(n));
       if ($("#dvWa").checked && was.length) {
         const msg = encodeURIComponent(`Olá! Vi no grupo VIP e quero: ${p.name} (cód. ${p.sku})`);
         L.push("", "📲 *Peça pelo WhatsApp:*", ...was.map((n) => `${fmtTelBR(n)}: https://wa.me/${n}?text=${msg}`));
