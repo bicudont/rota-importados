@@ -496,6 +496,7 @@
               <label class="switch"><input type="checkbox" id="dvAtac" checked /> Preço de atacado (Pix)</label><br />
               <label class="switch" style="margin-top:8px"><input type="checkbox" id="dvVar" checked /> Preço de varejo (Pix)</label><br />
               <label class="switch" style="margin-top:8px"><input type="checkbox" id="dvCart" /> Preço no cartão (sobre o varejo)</label><br />
+              <label class="switch" style="margin-top:8px"><input type="checkbox" id="dvValidade" checked /> Validade da oferta (quando estiver em oferta)</label><br />
               <label class="switch" style="margin-top:8px"><input type="checkbox" id="dvLink" checked /> Link do produto no site</label><br />
               <label class="switch" style="margin-top:8px"><input type="checkbox" id="dvWa" checked /> Links do WhatsApp para pedir</label>
               <div class="grid2" style="margin-top:6px">
@@ -2094,7 +2095,7 @@ ${linkRastreio(e.codigo)}`),
         if ($("#dvAtac").checked) L.push(`💰 *Atacado:* ${de(pr.atN, pr.at)}*${brl(pr.at)}* no Pix`);
         if ($("#dvVar").checked) L.push(`🛍️ *Varejo:* ${de(pr.vaN, pr.va)}*${brl(pr.va)}* no Pix`);
         if ($("#dvCart").checked) L.push(`💳 *Cartão:* ${brl(pr.ca)}${pr.parc ? ` em até ${pr.n}x de ${brl(pr.parc)}` : ""}`);
-        if (pr.of) L.push("", `🔥 *${pr.pct ? pr.pct + "% OFF" : "Oferta"}* · válida até ${dvAte(pr.ate)}`);
+        if (pr.of) L.push("", `🔥 *${pr.pct ? pr.pct + "% OFF" : "Oferta"}*${$("#dvValidade").checked ? ` · válida até ${dvAte(pr.ate)}` : ""}`);
       }
       const cta = $("#dvCta").value.trim();
       if (cta) L.push("", cta);
@@ -2200,7 +2201,7 @@ ${linkRastreio(e.codigo)}`),
       ctx.textAlign = "center"; ctx.fillStyle = "#172338"; ctx.font = "500 32px Inter, sans-serif";
       const info = [];
       if (pr && $("#dvCart").checked) info.push(`💳 Cartão ${brl(pr.ca)}${pr.parc ? ` em até ${pr.n}x de ${brl(pr.parc)}` : ""}`);
-      if (pr && pr.of) info.push(`⏳ Oferta válida até ${dvAte(pr.ate)}`);
+      if (pr && pr.of && $("#dvValidade").checked) info.push(`⏳ Oferta válida até ${dvAte(pr.ate)}`);
       for (const t of info.slice(0, 2)) { ctx.fillText(t, W / 2, ry); ry += 46; }
       // Botão com a chamada (CTA) da legenda; sem telefones na arte. Até 2 linhas, com a fonte reduzida se precisar.
       const ctaTxt = $("#dvCta").value.trim() || "Peça já pelo WhatsApp 📲";
@@ -2244,7 +2245,9 @@ ${linkRastreio(e.codigo)}`),
     });
     $("#dvBusca").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); const b = $("#dvRes [data-dv]"); if (b) b.click(); } });
     $('[data-sec="divulgar"]').addEventListener("click", (e) => { const b = e.target.closest("[data-dv]"); if (b) { const p = PROD.find((x) => x.sku === b.dataset.dv); if (p) dvEscolher(p); } });
-    ["#dvAtac", "#dvVar", "#dvCart", "#dvLink", "#dvTitulo", "#dvWa"].forEach((s) => $(s).addEventListener("change", dvAtualizar));
+    try { if (localStorage.getItem("rota-dv-validade") === "0") $("#dvValidade").checked = false; } catch {}
+    $("#dvValidade").addEventListener("change", () => { try { localStorage.setItem("rota-dv-validade", $("#dvValidade").checked ? "1" : "0"); } catch {} });
+    ["#dvAtac", "#dvVar", "#dvCart", "#dvLink", "#dvTitulo", "#dvWa", "#dvValidade"].forEach((s) => $(s).addEventListener("change", dvAtualizar));
     ["#dvWa1", "#dvWa2", "#dvVend1Tel", "#dvVend2Tel", "#dvVend1", "#dvVend2"].forEach((s) => $(s).addEventListener("change", () => {
       try { localStorage.setItem("rota-dv-wa", JSON.stringify({ w1: $("#dvWa1").value, w2: $("#dvWa2").value, v1: $("#dvVend1Tel").value, v2: $("#dvVend2Tel").value, c1: $("#dvVend1").checked, c2: $("#dvVend2").checked })); } catch {}
       // Marcou o vendedor sem número: leva para o campo do número
