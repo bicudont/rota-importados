@@ -503,6 +503,13 @@
                 <div><label class="lbl" for="dvWa2">WhatsApp 2</label><input class="field" id="dvWa2" inputmode="tel" placeholder="5511999998888" autocomplete="off" /></div>
               </div>
               <div class="hint">Com DDI + DDD. O link já abre a conversa com o nome do produto. Deixe em branco para não usar.</div>
+              <div class="muted small" style="margin-top:12px">Link do vendedor no final da mensagem:</div>
+              <div style="display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;align-items:center;margin-top:6px">
+                <label class="switch"><input type="checkbox" id="dvVend1" /> Vendedor Gustavo</label>
+                <input class="field" id="dvVend1Tel" inputmode="tel" placeholder="WhatsApp do Gustavo (ex.: 5511999998888)" autocomplete="off" />
+                <label class="switch"><input type="checkbox" id="dvVend2" /> Vendedora Bruna</label>
+                <input class="field" id="dvVend2Tel" inputmode="tel" placeholder="WhatsApp da Bruna (ex.: 5511999998888)" autocomplete="off" />
+              </div>
               <label class="lbl" for="dvTitulo" style="margin-top:12px">Destaque</label>
               <select class="field" id="dvTitulo">
                 <option value="auto">Automático (🔥 Oferta VIP / ⭐ Destaque VIP)</option>
@@ -2066,6 +2073,10 @@ ${linkRastreio(e.codigo)}`),
       const loja = soDigDv(D.site.whatsapp || (window.STORE && window.STORE.whatsapp) || (D.loja && D.loja.brand && D.loja.brand.whatsapp));
       if (!$("#dvWa1").value) $("#dvWa1").value = salvo.w1 != null ? salvo.w1 : loja;
       if (!$("#dvWa2").value) $("#dvWa2").value = salvo.w2 != null ? salvo.w2 : "5511920889155";
+      if (!$("#dvVend1Tel").value) $("#dvVend1Tel").value = salvo.v1 != null ? salvo.v1 : "5511972265396"; // Gustavo
+      if (!$("#dvVend2Tel").value) $("#dvVend2Tel").value = salvo.v2 != null ? salvo.v2 : "5511920889155"; // Bruna
+      if (salvo.c1) $("#dvVend1").checked = true;
+      if (salvo.c2) $("#dvVend2").checked = true;
     }
     const dvTitulo = (p, pr) => { const v = $("#dvTitulo").value; return v !== "auto" ? v : pr && pr.of ? "🔥 OFERTA VIP" : "⭐ DESTAQUE VIP"; };
     const dvLinkProd = (p) => location.origin + "/#/produto/" + encodeURIComponent(p.sku);
@@ -2093,6 +2104,11 @@ ${linkRastreio(e.codigo)}`),
         L.push("", "📲 *Peça pelo WhatsApp:*", ...was.map((n) => `${fmtTelBR(n)}: https://wa.me/${n}?text=${msg}`));
       }
       if ($("#dvLink").checked) L.push("", `👉 Ver no site: ${dvLinkProd(p)}`);
+      // Vendedor(a) escolhido(s): link no final da mensagem
+      const vend = [["#dvVend1", "#dvVend1Tel", "Vendedor Gustavo"], ["#dvVend2", "#dvVend2Tel", "Vendedora Bruna"]]
+        .filter(([c, t]) => $(c).checked && soDigDv($(t).value).length >= 10)
+        .map(([, t, nome]) => { const n = soDigDv($(t).value); return `👤 *${nome}:* https://wa.me/${n}?text=${encodeURIComponent(`Olá, Rota Importados! Vim pelo grupo VIP e gostaria de mais informações sobre: ${p.name} (cód. ${p.sku})`)}`; });
+      if (vend.length) L.push("", ...vend);
       return L.join("\n").replace(/\n{3,}/g, "\n\n");
     }
 
@@ -2226,8 +2242,11 @@ ${linkRastreio(e.codigo)}`),
     $("#dvBusca").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); const b = $("#dvRes [data-dv]"); if (b) b.click(); } });
     $('[data-sec="divulgar"]').addEventListener("click", (e) => { const b = e.target.closest("[data-dv]"); if (b) { const p = PROD.find((x) => x.sku === b.dataset.dv); if (p) dvEscolher(p); } });
     ["#dvAtac", "#dvVar", "#dvCart", "#dvLink", "#dvTitulo", "#dvWa"].forEach((s) => $(s).addEventListener("change", dvAtualizar));
-    ["#dvWa1", "#dvWa2"].forEach((s) => $(s).addEventListener("change", () => {
-      try { localStorage.setItem("rota-dv-wa", JSON.stringify({ w1: $("#dvWa1").value, w2: $("#dvWa2").value })); } catch {}
+    ["#dvWa1", "#dvWa2", "#dvVend1Tel", "#dvVend2Tel", "#dvVend1", "#dvVend2"].forEach((s) => $(s).addEventListener("change", () => {
+      try { localStorage.setItem("rota-dv-wa", JSON.stringify({ w1: $("#dvWa1").value, w2: $("#dvWa2").value, v1: $("#dvVend1Tel").value, v2: $("#dvVend2Tel").value, c1: $("#dvVend1").checked, c2: $("#dvVend2").checked })); } catch {}
+      // Marcou o vendedor sem número: leva para o campo do número
+      if (s === "#dvVend1" && $("#dvVend1").checked && !soDigDv($("#dvVend1Tel").value)) $("#dvVend1Tel").focus();
+      if (s === "#dvVend2" && $("#dvVend2").checked && !soDigDv($("#dvVend2Tel").value)) $("#dvVend2Tel").focus();
       dvAtualizar();
     }));
     $("#dvCtaSel").addEventListener("change", () => {
