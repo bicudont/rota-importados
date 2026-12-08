@@ -4203,7 +4203,10 @@ ${linkRastreio(e.codigo)}`),
 
     // Possíveis duplicados: mesmo nome (sem acentos, maiúsculas e pontuação) ou mesmo código com/sem zeros à esquerda.
     // Nomes só parecidos ficam de fora: quase sempre são cores/tamanhos diferentes do mesmo item.
-    const chaveNome = (s) => norm(s).replace(/eau de parfum|\bedp\b/g, " edp ").replace(/eau de toilette|\bedt\b/g, " edt ")
+    // Grau do seminovo conta: "Grade A", "A-" (ou "A menos") e "A+" são produtos diferentes
+    const chaveNome = (s) => norm(s)
+      .replace(/\b(?:grade\s*)?a\s*-(?=\s|\)|$)|\b(?:grade\s*)?a\s+menos\b/g, " grauaminus ").replace(/\b(?:grade\s*)?a\s*\+(?=\s|\)|$)/g, " grauaplus ")
+      .replace(/eau de parfum|\bedp\b/g, " edp ").replace(/eau de toilette|\bedt\b/g, " edt ")
       .replace(/(\d+)\s*(ml|g|gr|oz)\b/g, " $1$2 ").replace(/[^a-z0-9]+/g, " ").replace(/\b(perfume|de|da|do|the|for|e|com|para)\b/g, " ").replace(/\s+/g, " ").trim();
     let cacheDup = null;
     function duplicados() {
