@@ -229,6 +229,11 @@
     .env .field { min-height: 38px; padding: 6px 10px; }
     .pag { display: grid; grid-template-columns: 150px minmax(0,1fr) 112px 34px; gap: 8px; align-items: center; padding: 6px 0; }
     .pag .field { min-height: 38px; padding: 6px 10px; }
+    .dv { display: grid; grid-template-columns: minmax(0, 380px) minmax(0, 1fr); gap: 16px; align-items: start; }
+    @media (max-width: 900px) { .dv { grid-template-columns: minmax(0, 1fr); } }
+    .dv__prev canvas { width: 100%; max-width: 480px; height: auto; display: block; margin: 0 auto; border-radius: 12px; box-shadow: 0 2px 12px rgba(0,27,80,.12); background: #f5f8fc; }
+    .dv__acts { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-top: 12px; }
+    .dv-of { display: flex; flex-wrap: wrap; gap: 6px; }
     .pag-res { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: baseline; font-size: .92rem; }
     .pg { display: inline-block; font-size: .78rem; font-weight: 600; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
     .pg--ok { background: #e7f6ec; color: var(--ok); }
@@ -409,6 +414,7 @@
       <button class="tab" data-tab="pendencias">⚠️ <span>Pendências</span><b class="count" id="nPend" hidden></b></button>
       <button class="tab" data-tab="importar">🔄 <span>Importar/Exportar</span></button>
       <button class="tab" data-tab="exportar">📄 <span>Catálogo PDF</span></button>
+      <button class="tab" data-tab="divulgar">📣 <span>Divulgar VIP</span></button>
       <button class="tab" data-tab="loja">⚙️ <span>Loja</span><b class="count" id="nCot" hidden title="Cotação do dólar desatualizada">!</b></button>
       <div class="side__foot">
         <button class="tab" id="abrirCalc" type="button">🧮 <span class="lbl-long">Calculadora</span></button>
@@ -472,6 +478,59 @@
       </section>
 
       <!-- Clientes: cadastro puxado pelo nome no novo pedido -->
+      <!-- Divulgar VIP: arte + legenda de um produto para o grupo VIP do WhatsApp -->
+      <section data-sec="divulgar" hidden>
+        <div class="head"><h1>Divulgar no grupo VIP</h1></div>
+        <p class="muted small" style="margin:-8px 0 14px">Escolha um produto: o painel monta a arte (imagem) e a legenda com preço de atacado, varejo e cartão, a oferta (se houver) e a chamada para comprar. Depois é só copiar, baixar ou compartilhar no WhatsApp.</p>
+        <div class="dv">
+          <div class="stack">
+            <div class="card">
+              <label class="lbl" for="dvBusca">Produto</label>
+              <input class="field search" id="dvBusca" type="search" placeholder="Buscar por nome, marca ou código" autocomplete="off" />
+              <div class="pick__res" id="dvRes"></div>
+              <div id="dvSel" class="muted small" style="margin-top:8px">Nenhum produto escolhido.</div>
+              <div id="dvOfertas" style="margin-top:10px"></div>
+            </div>
+            <div class="card">
+              <h2 style="margin-bottom:10px">O que mostrar</h2>
+              <label class="switch"><input type="checkbox" id="dvAtac" checked /> Preço de atacado (Pix)</label><br />
+              <label class="switch" style="margin-top:8px"><input type="checkbox" id="dvVar" checked /> Preço de varejo (Pix)</label><br />
+              <label class="switch" style="margin-top:8px"><input type="checkbox" id="dvCart" /> Preço no cartão (sobre o varejo)</label><br />
+              <label class="switch" style="margin-top:8px"><input type="checkbox" id="dvLink" checked /> Link do produto no site</label>
+              <label class="lbl" for="dvTitulo" style="margin-top:12px">Destaque</label>
+              <select class="field" id="dvTitulo">
+                <option value="auto">Automático (🔥 Oferta VIP / ⭐ Destaque VIP)</option>
+                <option value="⭐ DESTAQUE VIP">⭐ Destaque VIP</option><option value="🆕 NOVIDADE">🆕 Novidade</option><option value="🔥 OFERTA VIP">🔥 Oferta VIP</option>
+                <option value="⚡ ÚLTIMAS UNIDADES">⚡ Últimas unidades</option><option value="💎 EXCLUSIVO VIP">💎 Exclusivo VIP</option>
+              </select>
+              <label class="lbl" for="dvCta" style="margin-top:12px">Chamada (CTA)</label>
+              <select class="field" id="dvCtaSel">
+                <option>Garanta o seu! Responda aqui ou chame no privado 👇</option>
+                <option>Estoque limitado: chame agora no WhatsApp e reserve o seu 📲</option>
+                <option>Quer? Responda com "EU QUERO" que a gente separa pra você ✅</option>
+                <option>Preço exclusivo do grupo VIP. Peça já pelo link 👇</option>
+                <option value="">Escrever a minha…</option>
+              </select>
+              <textarea class="field" id="dvCta" rows="2" maxlength="300" style="margin-top:8px;font-family:inherit"></textarea>
+            </div>
+          </div>
+          <div class="stack">
+            <div class="card dv__prev">
+              <canvas id="dvCanvas" width="1080" height="1350" aria-label="Arte do produto para o WhatsApp"></canvas>
+              <div class="dv__acts">
+                <button class="btn btn--primary" id="dvShare" disabled>📲 Compartilhar no WhatsApp</button>
+                <button class="btn" id="dvBaixar" disabled>⬇️ Baixar imagem</button>
+              </div>
+            </div>
+            <div class="card">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h2>Legenda</h2><button class="btn btn--sm" id="dvCopiar" disabled>📋 Copiar legenda</button></div>
+              <textarea class="field" id="dvTxt" rows="13" style="margin-top:8px;font-family:inherit;white-space:pre-wrap" placeholder="A legenda aparece aqui. Pode editar antes de copiar."></textarea>
+              <p class="muted small" style="margin-top:6px">No celular, “Compartilhar” abre o WhatsApp com a imagem; a legenda vai copiada, é só colar. No computador, baixe a imagem e copie a legenda.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <section data-sec="clientes" hidden>
         <div class="head"><h1>Clientes</h1><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="cliImportar" title="Cria um cadastro para cada nome que já aparece nos pedidos">⤵️ Trazer dos pedidos</button><button class="btn btn--primary" id="cliNovo">+ Novo cliente</button></div></div>
         <p class="muted small" style="margin:-8px 0 14px">No <b>+ Novo pedido</b>, comece a digitar o nome do cliente e escolha na lista: os dados e a tabela de preço (atacado ou varejo) são preenchidos sozinhos. Os pedidos são ligados ao cliente pelo nome.</p>
@@ -1344,6 +1403,7 @@
       if (t === "importar" && D) renderExportarProdutos();
       if (t === "resultados" && D) renderResultados();
       if (t === "clientes" && D) renderClientes();
+      if (t === "divulgar" && D) renderDivulgar();
       if (!inicio) { scrollTo(0, 0); $(`[data-sec="${t}"] h1`).focus({ preventScroll: true }); }
     }
     $$("[data-sec] h1").forEach((h) => h.setAttribute("tabindex", "-1"));
@@ -1935,6 +1995,181 @@ ${linkRastreio(e.codigo)}`),
         if (r.pedidoStatus) D.pedidoStatus = r.pedidoStatus;
         renderPedidos(); renderGeral(); toast("Pedidos atualizados");
       } catch (err) { toast(err.message, true); }
+    });
+
+    /* ---------- Divulgar VIP: arte + legenda de um produto para o grupo do WhatsApp ---------- */
+    let dvProd = null;
+    // Preços como o site mostra: atacado e varejo no Pix (R$), cartão sobre o varejo; com a oferta ativa, o "de" e o "por"
+    function dvPrecos(p) {
+      const of = estadoOferta(p) === "ativa" ? p.promo : null;
+      const atN = precoPix(p.price), vaN = precoVarejoPix(p.price);
+      if (atN == null) return null; // sem cotação ou sem preço
+      const at = !of ? atN : of.currency === "BRL" ? of.price : precoPix(of.price);
+      const va = !of ? vaN : of.currency === "BRL" ? of.price : precoVarejoPix(of.price);
+      const { n } = cartaoCfg(), ca = precoCartao(va);
+      return { of, pct: of ? ofertaPct(p) : 0, at, va, ca, atN, vaN, n, parc: n > 1 ? Math.round((ca / n) * 100) / 100 : null, ate: of ? new Date(of.end) : null };
+    }
+    const dvTitulo = (p, pr) => { const v = $("#dvTitulo").value; return v !== "auto" ? v : pr && pr.of ? "🔥 OFERTA VIP" : "⭐ DESTAQUE VIP"; };
+    const dvLinkProd = (p) => location.origin + "/#/produto/" + encodeURIComponent(p.sku);
+    const dvAte = (d) => d.toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }).replace(",", " às");
+    function dvLegenda(p) {
+      const pr = dvPrecos(p), L = [];
+      L.push(`*${dvTitulo(p, pr)}*`, "", `*${p.name}*`);
+      if (p.brand) L.push(`Marca: ${p.brand}`);
+      if (p.stock === 0) L.push("⚠️ Esgotado no momento: consulte reposição");
+      else if (p.stock > 0 && p.stock <= 3) L.push(`⚡ Últimas ${p.stock} unidade${p.stock === 1 ? "" : "s"}`);
+      L.push("");
+      if (!pr) L.push("💰 Preço sob consulta");
+      else {
+        const de = (n, v) => (pr.of && n > v ? `~${brl(n).replace(/\s/g, "")}~ ` : "");
+        if ($("#dvAtac").checked) L.push(`💰 *Atacado:* ${de(pr.atN, pr.at)}*${brl(pr.at)}* no Pix`);
+        if ($("#dvVar").checked) L.push(`🛍️ *Varejo:* ${de(pr.vaN, pr.va)}*${brl(pr.va)}* no Pix`);
+        if ($("#dvCart").checked) L.push(`💳 *Cartão:* ${brl(pr.ca)}${pr.parc ? ` em até ${pr.n}x de ${brl(pr.parc)}` : ""}`);
+        if (pr.of) L.push("", `🔥 *${pr.pct ? pr.pct + "% OFF" : "Oferta"}* · válida até ${dvAte(pr.ate)}`);
+      }
+      const cta = $("#dvCta").value.trim();
+      if (cta) L.push("", cta);
+      if ($("#dvLink").checked) L.push("", `👉 ${dvLinkProd(p)}`);
+      return L.join("\n").replace(/\n{3,}/g, "\n\n");
+    }
+
+    // Arte 1080×1350 (formato retrato, ocupa bem a tela do WhatsApp)
+    const dvImg = (src) => new Promise((ok) => { if (!src) return ok(null); const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; });
+    function dvLinhas(ctx, txt, max, maxL) {
+      const pal = String(txt).split(/\s+/), out = [];
+      let l = "";
+      for (const w of pal) { const t = l ? l + " " + w : w; if (ctx.measureText(t).width > max && l) { out.push(l); l = w; } else l = t; }
+      if (l) out.push(l);
+      if (out.length > maxL) { out.length = maxL; let u = out[maxL - 1]; while (ctx.measureText(u + "…").width > max && u.length) u = u.slice(0, -1); out[maxL - 1] = u + "…"; }
+      return out;
+    }
+    function dvRet(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+    let dvSeq = 0;
+    async function dvDesenhar(p) {
+      const seq = ++dvSeq;
+      try { await Promise.all(["700 60px Poppins", "600 40px Poppins", "600 32px Inter", "500 30px Inter"].map((f) => document.fonts.load(f))); } catch {}
+      const [foto, logo] = await Promise.all([dvImg(p._fotos.length ? fotoURL(p._fotos[0]) : null), dvImg("/img/logo.png")]);
+      if (seq !== dvSeq) return; // trocou de produto no meio
+      const cv = $("#dvCanvas"), ctx = cv.getContext("2d"), W = 1080, H = 1350, NAVY = "#001b50", ORANGE = "#ff8900";
+      const pr = dvPrecos(p);
+      ctx.clearRect(0, 0, W, H);
+      // Fundo
+      ctx.fillStyle = "#f5f8fc"; ctx.fillRect(0, 0, W, H);
+      // Topo: logo + nome da loja + selo
+      ctx.fillStyle = NAVY; ctx.fillRect(0, 0, W, 150);
+      if (logo) { const h = 110, w = (logo.width / logo.height) * h; ctx.drawImage(logo, 40, 20, w, h); }
+      ctx.fillStyle = "#fff"; ctx.font = "700 40px Poppins, sans-serif"; ctx.textBaseline = "middle";
+      ctx.textAlign = "right"; ctx.fillText(dvTitulo(p, pr).replace(/^[^\p{L}\p{N}]+/u, ""), W - 44, 75);
+      // Foto do produto (cabe inteira, centralizada)
+      const fx = 60, fy = 180, fw = W - 120, fh = 560;
+      ctx.fillStyle = "#fff"; dvRet(ctx, fx, fy, fw, fh, 28); ctx.fill();
+      if (foto) {
+        const s = Math.min((fw - 60) / foto.width, (fh - 60) / foto.height), w = foto.width * s, h = foto.height * s;
+        ctx.save(); dvRet(ctx, fx, fy, fw, fh, 28); ctx.clip(); ctx.drawImage(foto, fx + (fw - w) / 2, fy + (fh - h) / 2, w, h); ctx.restore();
+      } else {
+        ctx.fillStyle = "#c3cfe0"; ctx.font = "600 40px Inter, sans-serif"; ctx.textAlign = "center"; ctx.fillText("Foto em breve", W / 2, fy + fh / 2);
+      }
+      // Selo da oferta
+      if (pr && pr.of) {
+        ctx.save(); ctx.fillStyle = ORANGE; dvRet(ctx, W - 330, fy - 26, 290, 92, 46); ctx.fill();
+        ctx.fillStyle = "#fff"; ctx.font = "700 46px Poppins, sans-serif"; ctx.textAlign = "center"; ctx.fillText(pr.pct ? `-${pr.pct}% OFF` : "OFERTA", W - 185, fy + 20); ctx.restore();
+      }
+      if (p.stock === 0 || (p.stock > 0 && p.stock <= 3)) {
+        ctx.save(); ctx.fillStyle = p.stock === 0 ? "#c81e1e" : NAVY; dvRet(ctx, 40, fy - 26, 360, 80, 40); ctx.fill();
+        ctx.fillStyle = "#fff"; ctx.font = "700 34px Poppins, sans-serif"; ctx.textAlign = "center"; ctx.fillText(p.stock === 0 ? "ESGOTADO" : "ÚLTIMAS UNIDADES", 220, fy + 14); ctx.restore();
+      }
+      // Nome
+      ctx.textAlign = "left"; ctx.textBaseline = "alphabetic"; ctx.fillStyle = NAVY; ctx.font = "700 50px Poppins, sans-serif";
+      const nome = dvLinhas(ctx, p.name, W - 120, 2);
+      let y = 805; for (const l of nome) { ctx.fillText(l, 60, y); y += 60; }
+      if (p.brand) { ctx.fillStyle = "#5b6b82"; ctx.font = "500 30px Inter, sans-serif"; ctx.fillText(p.brand, 60, y - 8); y += 30; }
+      // Preços: até 2 caixas lado a lado (atacado / varejo); cartão embaixo
+      const caixas = [];
+      if (pr) {
+        if ($("#dvAtac").checked) caixas.push(["ATACADO · PIX", pr.at, pr.of && pr.atN > pr.at ? pr.atN : null]);
+        if ($("#dvVar").checked) caixas.push(["VAREJO · PIX", pr.va, pr.of && pr.vaN > pr.va ? pr.vaN : null]);
+      }
+      const bh = 160, gap = 24, by = Math.max(y + 5, 925);
+      if (!pr) {
+        ctx.fillStyle = NAVY; dvRet(ctx, 60, by, W - 120, bh, 24); ctx.fill();
+        ctx.fillStyle = "#fff"; ctx.font = "700 52px Poppins, sans-serif"; ctx.textAlign = "center"; ctx.fillText("Preço sob consulta", W / 2, by + 104);
+      } else {
+        const n = caixas.length || 1, bw = (W - 120 - gap * (n - 1)) / n;
+        caixas.forEach(([rot, v, de], i) => {
+          const x = 60 + i * (bw + gap), dest = i === 0;
+          ctx.fillStyle = dest ? NAVY : "#fff"; dvRet(ctx, x, by, bw, bh, 24); ctx.fill();
+          if (!dest) { ctx.strokeStyle = "#e2e8f0"; ctx.lineWidth = 3; ctx.stroke(); }
+          ctx.textAlign = "left"; ctx.fillStyle = dest ? "#9fb3d9" : "#5b6b82"; ctx.font = "600 28px Inter, sans-serif"; ctx.fillText(rot, x + 30, by + 46);
+          if (de) {
+            ctx.font = "500 30px Inter, sans-serif"; const t = brl(de), tw = ctx.measureText(t).width;
+            ctx.fillText(t, x + bw - 30 - tw, by + 46); ctx.fillRect(x + bw - 30 - tw, by + 36, tw, 3);
+          }
+          ctx.fillStyle = dest ? ORANGE : NAVY; let fs = 72; ctx.font = `700 ${fs}px Poppins, sans-serif`;
+          while (ctx.measureText(brl(v)).width > bw - 60 && fs > 40) { fs -= 4; ctx.font = `700 ${fs}px Poppins, sans-serif`; }
+          ctx.fillText(brl(v), x + 30, by + 128);
+        });
+      }
+      // Rodapé: cartão / validade da oferta + CTA
+      let ry = by + bh + 48;
+      ctx.textAlign = "center"; ctx.fillStyle = "#172338"; ctx.font = "500 32px Inter, sans-serif";
+      const info = [];
+      if (pr && $("#dvCart").checked) info.push(`💳 Cartão ${brl(pr.ca)}${pr.parc ? ` em até ${pr.n}x de ${brl(pr.parc)}` : ""}`);
+      if (pr && pr.of) info.push(`⏳ Oferta válida até ${dvAte(pr.ate)}`);
+      for (const t of info.slice(0, 2)) { ctx.fillText(t, W / 2, ry); ry += 46; }
+      ctx.fillStyle = ORANGE; dvRet(ctx, 140, H - 96, W - 280, 76, 38); ctx.fill();
+      ctx.fillStyle = "#fff"; ctx.font = "700 38px Poppins, sans-serif"; ctx.textBaseline = "middle";
+      ctx.fillText(dvLinhas(ctx, "Peça já pelo WhatsApp  📲", W - 340, 1)[0], W / 2, H - 58);
+      ctx.textBaseline = "alphabetic";
+      ["#dvShare", "#dvBaixar", "#dvCopiar"].forEach((s) => ($(s).disabled = false));
+    }
+    function dvEscolher(p) {
+      dvProd = p;
+      $("#dvSel").innerHTML = `<b>${esc(p.name)}</b> <span class="muted">${esc(p.sku)}</span>${estadoOferta(p) === "ativa" ? ' <span class="pg pg--mais">🔥 em oferta</span>' : ""}`;
+      $("#dvRes").innerHTML = ""; $("#dvBusca").value = "";
+      dvAtualizar();
+    }
+    function dvAtualizar() {
+      if (!dvProd) return;
+      $("#dvTxt").value = dvLegenda(dvProd);
+      dvDesenhar(dvProd);
+    }
+    function renderDivulgar() {
+      if (!$("#dvCta").value) $("#dvCta").value = $("#dvCtaSel").value;
+      // Atalho: produtos em oferta agora (os que acabam primeiro)
+      const of = PROD.filter((p) => noSite(p) && estadoOferta(p) === "ativa").sort((a, b) => Date.parse(a.promo.end) - Date.parse(b.promo.end));
+      $("#dvOfertas").innerHTML = of.length ? `<div class="muted small" style="margin-bottom:6px">Em oferta agora (${of.length}):</div><div class="dv-of">${of.slice(0, 12).map((p) => `<button type="button" class="chip" data-dv="${esc(p.sku)}" title="${esc(p.name)}">${esc(p.name.length > 28 ? p.name.slice(0, 27) + "…" : p.name)}</button>`).join("")}</div>` : "";
+      if (dvProd) dvAtualizar();
+    }
+    $("#dvBusca").addEventListener("input", () => {
+      const q = norm($("#dvBusca").value).trim().split(/\s+/).filter(Boolean);
+      const res = q.length ? PROD.filter((p) => noSite(p) && q.every((t) => p._busca.includes(t))).slice(0, 8) : [];
+      $("#dvRes").innerHTML = res.map((p) => `<button type="button" data-dv="${esc(p.sku)}"><span>${esc(p.name)} <span class="muted">${esc(p.sku)}</span></span><span>${estadoOferta(p) === "ativa" ? "🔥" : ""}</span></button>`).join("");
+    });
+    $("#dvBusca").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); const b = $("#dvRes [data-dv]"); if (b) b.click(); } });
+    $('[data-sec="divulgar"]').addEventListener("click", (e) => { const b = e.target.closest("[data-dv]"); if (b) { const p = PROD.find((x) => x.sku === b.dataset.dv); if (p) dvEscolher(p); } });
+    ["#dvAtac", "#dvVar", "#dvCart", "#dvLink", "#dvTitulo"].forEach((s) => $(s).addEventListener("change", dvAtualizar));
+    $("#dvCtaSel").addEventListener("change", () => { $("#dvCta").value = $("#dvCtaSel").value; if (!$("#dvCta").value) $("#dvCta").focus(); dvAtualizar(); });
+    $("#dvCta").addEventListener("input", () => { if (dvProd) $("#dvTxt").value = dvLegenda(dvProd); });
+    const dvNomeArq = () => "vip-" + String(dvProd.name).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60) + ".png";
+    const dvBlob = () => new Promise((ok) => $("#dvCanvas").toBlob(ok, "image/png"));
+    async function dvCopiarTxt() {
+      try { await navigator.clipboard.writeText($("#dvTxt").value); return true; }
+      catch { $("#dvTxt").select(); return document.execCommand("copy"); }
+    }
+    $("#dvCopiar").addEventListener("click", async () => { if (await dvCopiarTxt()) toast("Legenda copiada"); });
+    $("#dvBaixar").addEventListener("click", async () => {
+      const a = document.createElement("a"); a.href = URL.createObjectURL(await dvBlob()); a.download = dvNomeArq();
+      document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    });
+    $("#dvShare").addEventListener("click", async () => {
+      const txt = $("#dvTxt").value, f = new File([await dvBlob()], dvNomeArq(), { type: "image/png" });
+      await dvCopiarTxt(); // a maioria dos apps ignora o texto junto com a imagem: deixa copiado para colar
+      if (navigator.canShare && navigator.canShare({ files: [f] })) {
+        try { await navigator.share({ files: [f], text: txt }); toast("Legenda copiada: cole no WhatsApp se não aparecer"); } catch {}
+      } else {
+        $("#dvBaixar").click();
+        toast("Imagem baixada e legenda copiada. Envie a imagem no grupo e cole a legenda.");
+      }
     });
 
     /* ---------- Resultados: faturamento, lucro e itens preferidos ---------- */
