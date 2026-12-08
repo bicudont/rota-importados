@@ -485,8 +485,8 @@
         <div class="dv">
           <div class="stack">
             <div class="card">
-              <label class="lbl" for="dvBusca">Produto</label>
-              <input class="field search" id="dvBusca" type="search" placeholder="Buscar por nome, marca ou código" autocomplete="off" />
+              <label class="lbl" for="dvBusca">🔎 Buscar produto para divulgar</label>
+              <input class="field search" id="dvBusca" type="search" placeholder="Escreva o nome, a marca ou o código (ex.: lattafa asad)" autocomplete="off" />
               <div class="pick__res" id="dvRes"></div>
               <div id="dvSel" class="muted small" style="margin-top:8px">Nenhum produto escolhido.</div>
               <div id="dvOfertas" style="margin-top:10px"></div>
@@ -496,7 +496,13 @@
               <label class="switch"><input type="checkbox" id="dvAtac" checked /> Preço de atacado (Pix)</label><br />
               <label class="switch" style="margin-top:8px"><input type="checkbox" id="dvVar" checked /> Preço de varejo (Pix)</label><br />
               <label class="switch" style="margin-top:8px"><input type="checkbox" id="dvCart" /> Preço no cartão (sobre o varejo)</label><br />
-              <label class="switch" style="margin-top:8px"><input type="checkbox" id="dvLink" checked /> Link do produto no site</label>
+              <label class="switch" style="margin-top:8px"><input type="checkbox" id="dvLink" checked /> Link do produto no site</label><br />
+              <label class="switch" style="margin-top:8px"><input type="checkbox" id="dvWa" checked /> Links do WhatsApp para pedir</label>
+              <div class="grid2" style="margin-top:6px">
+                <div><label class="lbl" for="dvWa1">WhatsApp 1 (da loja)</label><input class="field" id="dvWa1" inputmode="tel" placeholder="5511999998888" autocomplete="off" /></div>
+                <div><label class="lbl" for="dvWa2">WhatsApp 2</label><input class="field" id="dvWa2" inputmode="tel" placeholder="5511999998888" autocomplete="off" /></div>
+              </div>
+              <div class="hint">Com DDI + DDD. O link já abre a conversa com o nome do produto. Deixe em branco para não usar.</div>
               <label class="lbl" for="dvTitulo" style="margin-top:12px">Destaque</label>
               <select class="field" id="dvTitulo">
                 <option value="auto">Automático (🔥 Oferta VIP / ⭐ Destaque VIP)</option>
@@ -504,14 +510,9 @@
                 <option value="⚡ ÚLTIMAS UNIDADES">⚡ Últimas unidades</option><option value="💎 EXCLUSIVO VIP">💎 Exclusivo VIP</option>
               </select>
               <label class="lbl" for="dvCta" style="margin-top:12px">Chamada (CTA)</label>
-              <select class="field" id="dvCtaSel">
-                <option>Garanta o seu! Responda aqui ou chame no privado 👇</option>
-                <option>Estoque limitado: chame agora no WhatsApp e reserve o seu 📲</option>
-                <option>Quer? Responda com "EU QUERO" que a gente separa pra você ✅</option>
-                <option>Preço exclusivo do grupo VIP. Peça já pelo link 👇</option>
-                <option value="">Escrever a minha…</option>
-              </select>
+              <div style="display:flex;gap:8px"><select class="field" id="dvCtaSel" style="flex:1;min-width:0"></select><button type="button" class="btn btn--sm" id="dvCtaOutra" title="Trocar por outra chamada da lista">🔄 Outra</button></div>
               <textarea class="field" id="dvCta" rows="2" maxlength="300" style="margin-top:8px;font-family:inherit"></textarea>
+              <div class="hint">Na opção “Rotativa”, cada produto gerado recebe a próxima das 30 chamadas (não repete em seguida).</div>
             </div>
           </div>
           <div class="stack">
@@ -1403,7 +1404,7 @@
       if (t === "importar" && D) renderExportarProdutos();
       if (t === "resultados" && D) renderResultados();
       if (t === "clientes" && D) renderClientes();
-      if (t === "divulgar" && D) renderDivulgar();
+      if (t === "divulgar" && D) { renderDivulgar(); if (!inicio) setTimeout(() => $("#dvBusca").focus({ preventScroll: true }), 0); }
       if (!inicio) { scrollTo(0, 0); $(`[data-sec="${t}"] h1`).focus({ preventScroll: true }); }
     }
     $$("[data-sec] h1").forEach((h) => h.setAttribute("tabindex", "-1"));
@@ -2009,6 +2010,63 @@ ${linkRastreio(e.codigo)}`),
       const { n } = cartaoCfg(), ca = precoCartao(va);
       return { of, pct: of ? ofertaPct(p) : 0, at, va, ca, atN, vaN, n, parc: n > 1 ? Math.round((ca / n) * 100) / 100 : null, ate: of ? new Date(of.end) : null };
     }
+    // 30 chamadas (CTA) que se revezam: cada produto gerado recebe a próxima (posição lembrada neste navegador)
+    const DV_CTAS = [
+      "Garanta o seu! Responda aqui ou chame no privado 👇",
+      "Estoque limitado: chame agora no WhatsApp e reserve o seu 📲",
+      "Quer? Responda com \"EU QUERO\" que a gente separa pra você ✅",
+      "Preço exclusivo do grupo VIP. Peça já pelo WhatsApp 👇",
+      "Corre que é por tempo limitado! ⏳ Chama no WhatsApp",
+      "Últimas unidades nesse preço. Garanta já a sua! 🔥",
+      "Reserve o seu agora: é só chamar no WhatsApp 💬",
+      "Oportunidade VIP: aproveita antes que acabe! 🚀",
+      "Gostou? Manda um \"QUERO\" no privado que a gente resolve 📩",
+      "Preço de amigo só aqui no grupo. Chama a gente! 🤝",
+      "Pediu, separou! Fale com a gente no WhatsApp 📦",
+      "Não deixa pra depois: o estoque voa! ✈️ Chama agora",
+      "Quem chegar primeiro leva! 🏃 Chama no WhatsApp",
+      "Seu próximo favorito está aqui 😍 Peça já",
+      "Condição especial pro grupo VIP. Fale com a gente 💎",
+      "Entregamos rapidinho! Faça seu pedido pelo WhatsApp 🚚",
+      "Clique no link e fale com a gente agora mesmo 👇",
+      "Tá esperando o quê? Garante o teu! 💥",
+      "Original, com o melhor preço. Chama no privado ✅",
+      "Pra revenda ou pra você: chama que a gente faz o preço 💰",
+      "Bateu vontade? É só pedir pelo WhatsApp 😉",
+      "Oferta relâmpago ⚡ Responda agora e garanta",
+      "Mande \"EU QUERO\" e reservamos pra você 🙌",
+      "Produto top, preço VIP. Chama a gente! ⭐",
+      "Faça seu pedido agora e receba rapidinho 📲",
+      "Vai ficar de fora? Corre e garante o seu! 🔥",
+      "Atendimento rápido no WhatsApp: chama! ⚡",
+      "Separe já o seu antes que esgote ⏰",
+      "Exclusivo para quem está no VIP 👑 Peça já",
+      "Dúvidas? Chama no WhatsApp que a gente te ajuda 💬",
+    ];
+    let dvCtaPos = 0;
+    try { dvCtaPos = (parseInt(localStorage.getItem("rota-dv-cta"), 10) || 0) % DV_CTAS.length; } catch {}
+    function dvProxCta() {
+      const t = DV_CTAS[dvCtaPos];
+      dvCtaPos = (dvCtaPos + 1) % DV_CTAS.length;
+      try { localStorage.setItem("rota-dv-cta", String(dvCtaPos)); } catch {}
+      return t;
+    }
+    function dvCtaOpcoes() {
+      const s = $("#dvCtaSel");
+      if (s.options.length) return;
+      s.innerHTML = `<option value="rot">🔄 Rotativa (muda a cada produto)</option>` + DV_CTAS.map((t, i) => `<option value="${i}">${esc(t)}</option>`).join("") + `<option value="">✍️ Escrever a minha…</option>`;
+    }
+    // Os 2 WhatsApp para pedir: o da loja (aba Loja) e um segundo número; o painel lembra o que foi digitado
+    const soDigDv = (t) => String(t || "").replace(/\D/g, "");
+    const fmtTelBR = (d) => (d.length === 13 && d.startsWith("55") ? `(${d.slice(2, 4)}) ${d.slice(4, 9)}-${d.slice(9)}` : d.length === 12 && d.startsWith("55") ? `(${d.slice(2, 4)}) ${d.slice(4, 8)}-${d.slice(8)}` : "+" + d);
+    const dvWas = () => [...new Set([$("#dvWa1").value, $("#dvWa2").value].map(soDigDv).filter((d) => d.length >= 10))];
+    function dvWaIniciar() {
+      let salvo = {};
+      try { salvo = JSON.parse(localStorage.getItem("rota-dv-wa") || "{}"); } catch {}
+      const loja = soDigDv(D.site.whatsapp || (window.STORE && window.STORE.whatsapp) || (D.loja && D.loja.brand && D.loja.brand.whatsapp));
+      if (!$("#dvWa1").value) $("#dvWa1").value = salvo.w1 != null ? salvo.w1 : loja;
+      if (!$("#dvWa2").value) $("#dvWa2").value = salvo.w2 != null ? salvo.w2 : "5511920889155";
+    }
     const dvTitulo = (p, pr) => { const v = $("#dvTitulo").value; return v !== "auto" ? v : pr && pr.of ? "🔥 OFERTA VIP" : "⭐ DESTAQUE VIP"; };
     const dvLinkProd = (p) => location.origin + "/#/produto/" + encodeURIComponent(p.sku);
     const dvAte = (d) => d.toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }).replace(",", " às");
@@ -2029,7 +2087,12 @@ ${linkRastreio(e.codigo)}`),
       }
       const cta = $("#dvCta").value.trim();
       if (cta) L.push("", cta);
-      if ($("#dvLink").checked) L.push("", `👉 ${dvLinkProd(p)}`);
+      const was = dvWas();
+      if ($("#dvWa").checked && was.length) {
+        const msg = encodeURIComponent(`Olá! Vi no grupo VIP e quero: ${p.name} (cód. ${p.sku})`);
+        L.push("", "📲 *Peça pelo WhatsApp:*", ...was.map((n) => `${fmtTelBR(n)}: https://wa.me/${n}?text=${msg}`));
+      }
+      if ($("#dvLink").checked) L.push("", `👉 Ver no site: ${dvLinkProd(p)}`);
       return L.join("\n").replace(/\n{3,}/g, "\n\n");
     }
 
@@ -2057,8 +2120,13 @@ ${linkRastreio(e.codigo)}`),
       ctx.fillStyle = "#f5f8fc"; ctx.fillRect(0, 0, W, H);
       // Topo: logo + nome da loja + selo
       ctx.fillStyle = NAVY; ctx.fillRect(0, 0, W, 150);
-      if (logo) { const h = 110, w = (logo.width / logo.height) * h; ctx.drawImage(logo, 40, 20, w, h); }
-      ctx.fillStyle = "#fff"; ctx.font = "700 40px Poppins, sans-serif"; ctx.textBaseline = "middle";
+      let lx = 40;
+      if (logo) { const h = 110, w = (logo.width / logo.height) * h; ctx.drawImage(logo, 40, 20, w, h); lx = 40 + w + 18; }
+      // Nome do site ao lado do logo: ROTAIMPORTADOS (branco) + .COM (laranja)
+      ctx.textBaseline = "middle"; ctx.textAlign = "left"; ctx.font = "700 38px Poppins, sans-serif";
+      ctx.fillStyle = "#fff"; ctx.fillText("ROTAIMPORTADOS", lx, 77);
+      ctx.fillStyle = ORANGE; ctx.fillText(".COM", lx + ctx.measureText("ROTAIMPORTADOS").width, 77);
+      ctx.fillStyle = "#fff"; ctx.font = "700 34px Poppins, sans-serif";
       ctx.textAlign = "right"; ctx.fillText(dvTitulo(p, pr).replace(/^[^\p{L}\p{N}]+/u, ""), W - 44, 75);
       // Foto do produto (cabe inteira, centralizada)
       const fx = 60, fy = 180, fw = W - 120, fh = 560;
@@ -2117,8 +2185,12 @@ ${linkRastreio(e.codigo)}`),
       if (pr && pr.of) info.push(`⏳ Oferta válida até ${dvAte(pr.ate)}`);
       for (const t of info.slice(0, 2)) { ctx.fillText(t, W / 2, ry); ry += 46; }
       ctx.fillStyle = ORANGE; dvRet(ctx, 140, H - 96, W - 280, 76, 38); ctx.fill();
-      ctx.fillStyle = "#fff"; ctx.font = "700 38px Poppins, sans-serif"; ctx.textBaseline = "middle";
-      ctx.fillText(dvLinhas(ctx, "Peça já pelo WhatsApp  📲", W - 340, 1)[0], W / 2, H - 58);
+      ctx.fillStyle = "#fff"; ctx.textBaseline = "middle";
+      const nums = $("#dvWa").checked ? dvWas() : [];
+      const ctaTxt = nums.length ? `📲 ${nums.map(fmtTelBR).join("  ·  ")}` : "Peça já pelo WhatsApp  📲";
+      let cfs = 38; ctx.font = `700 ${cfs}px Poppins, sans-serif`;
+      while (ctx.measureText(ctaTxt).width > W - 330 && cfs > 26) { cfs -= 2; ctx.font = `700 ${cfs}px Poppins, sans-serif`; }
+      ctx.fillText(ctaTxt, W / 2, H - 58);
       ctx.textBaseline = "alphabetic";
       ["#dvShare", "#dvBaixar", "#dvCopiar"].forEach((s) => ($(s).disabled = false));
     }
@@ -2126,6 +2198,7 @@ ${linkRastreio(e.codigo)}`),
       dvProd = p;
       $("#dvSel").innerHTML = `<b>${esc(p.name)}</b> <span class="muted">${esc(p.sku)}</span>${estadoOferta(p) === "ativa" ? ' <span class="pg pg--mais">🔥 em oferta</span>' : ""}`;
       $("#dvRes").innerHTML = ""; $("#dvBusca").value = "";
+      if ($("#dvCtaSel").value === "rot" || !$("#dvCta").value) $("#dvCta").value = dvProxCta(); // rotativa: nova chamada a cada produto
       dvAtualizar();
     }
     function dvAtualizar() {
@@ -2134,7 +2207,8 @@ ${linkRastreio(e.codigo)}`),
       dvDesenhar(dvProd);
     }
     function renderDivulgar() {
-      if (!$("#dvCta").value) $("#dvCta").value = $("#dvCtaSel").value;
+      dvCtaOpcoes();
+      dvWaIniciar();
       // Atalho: produtos em oferta agora (os que acabam primeiro)
       const of = PROD.filter((p) => noSite(p) && estadoOferta(p) === "ativa").sort((a, b) => Date.parse(a.promo.end) - Date.parse(b.promo.end));
       $("#dvOfertas").innerHTML = of.length ? `<div class="muted small" style="margin-bottom:6px">Em oferta agora (${of.length}):</div><div class="dv-of">${of.slice(0, 12).map((p) => `<button type="button" class="chip" data-dv="${esc(p.sku)}" title="${esc(p.name)}">${esc(p.name.length > 28 ? p.name.slice(0, 27) + "…" : p.name)}</button>`).join("")}</div>` : "";
@@ -2142,13 +2216,27 @@ ${linkRastreio(e.codigo)}`),
     }
     $("#dvBusca").addEventListener("input", () => {
       const q = norm($("#dvBusca").value).trim().split(/\s+/).filter(Boolean);
-      const res = q.length ? PROD.filter((p) => noSite(p) && q.every((t) => p._busca.includes(t))).slice(0, 8) : [];
-      $("#dvRes").innerHTML = res.map((p) => `<button type="button" data-dv="${esc(p.sku)}"><span>${esc(p.name)} <span class="muted">${esc(p.sku)}</span></span><span>${estadoOferta(p) === "ativa" ? "🔥" : ""}</span></button>`).join("");
+      const todos = q.length ? PROD.filter((p) => noSite(p) && q.every((t) => p._busca.includes(t))) : [];
+      const res = todos.slice(0, 15);
+      $("#dvRes").innerHTML = res.map((p) => { const pr = dvPrecos(p);
+        return `<button type="button" data-dv="${esc(p.sku)}"><span>${esc(p.name)} <span class="muted">${esc(p.sku)}</span>${p.stock === 0 ? ' <span class="badge b-out">Esgotado</span>' : ""}</span><span>${estadoOferta(p) === "ativa" ? "🔥 " : ""}${pr ? brl(pr.at) : "sem preço"}</span></button>`; }).join("")
+        + (q.length && !todos.length ? `<div class="muted small" style="padding:8px">Nenhum produto encontrado.</div>` : "")
+        + (todos.length > res.length ? `<div class="muted small" style="padding:8px">Mais ${todos.length - res.length}: escreva mais palavras para filtrar.</div>` : "");
     });
     $("#dvBusca").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); const b = $("#dvRes [data-dv]"); if (b) b.click(); } });
     $('[data-sec="divulgar"]').addEventListener("click", (e) => { const b = e.target.closest("[data-dv]"); if (b) { const p = PROD.find((x) => x.sku === b.dataset.dv); if (p) dvEscolher(p); } });
-    ["#dvAtac", "#dvVar", "#dvCart", "#dvLink", "#dvTitulo"].forEach((s) => $(s).addEventListener("change", dvAtualizar));
-    $("#dvCtaSel").addEventListener("change", () => { $("#dvCta").value = $("#dvCtaSel").value; if (!$("#dvCta").value) $("#dvCta").focus(); dvAtualizar(); });
+    ["#dvAtac", "#dvVar", "#dvCart", "#dvLink", "#dvTitulo", "#dvWa"].forEach((s) => $(s).addEventListener("change", dvAtualizar));
+    ["#dvWa1", "#dvWa2"].forEach((s) => $(s).addEventListener("change", () => {
+      try { localStorage.setItem("rota-dv-wa", JSON.stringify({ w1: $("#dvWa1").value, w2: $("#dvWa2").value })); } catch {}
+      dvAtualizar();
+    }));
+    $("#dvCtaSel").addEventListener("change", () => {
+      const v = $("#dvCtaSel").value;
+      $("#dvCta").value = v === "rot" ? dvProxCta() : v === "" ? "" : DV_CTAS[+v];
+      if (!$("#dvCta").value) $("#dvCta").focus();
+      dvAtualizar();
+    });
+    $("#dvCtaOutra").addEventListener("click", () => { $("#dvCta").value = dvProxCta(); dvAtualizar(); });
     $("#dvCta").addEventListener("input", () => { if (dvProd) $("#dvTxt").value = dvLegenda(dvProd); });
     const dvNomeArq = () => "vip-" + String(dvProd.name).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60) + ".png";
     const dvBlob = () => new Promise((ok) => $("#dvCanvas").toBlob(ok, "image/png"));
