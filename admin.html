@@ -2202,13 +2202,14 @@ ${linkRastreio(e.codigo)}`),
       if (pr && $("#dvCart").checked) info.push(`💳 Cartão ${brl(pr.ca)}${pr.parc ? ` em até ${pr.n}x de ${brl(pr.parc)}` : ""}`);
       if (pr && pr.of) info.push(`⏳ Oferta válida até ${dvAte(pr.ate)}`);
       for (const t of info.slice(0, 2)) { ctx.fillText(t, W / 2, ry); ry += 46; }
-      ctx.fillStyle = ORANGE; dvRet(ctx, 140, H - 96, W - 280, 76, 38); ctx.fill();
+      // Botão com a chamada (CTA) da legenda; sem telefones na arte. Até 2 linhas, com a fonte reduzida se precisar.
+      const ctaTxt = $("#dvCta").value.trim() || "Peça já pelo WhatsApp 📲";
+      let cfs = 38, ctaL;
+      for (;;) { ctx.font = `700 ${cfs}px Poppins, sans-serif`; ctaL = dvLinhas(ctx, ctaTxt, W - 240, 2); if ((ctaL.length === 1 || cfs <= 30) && ctaL.every((l) => ctx.measureText(l).width <= W - 240)) break; cfs -= 2; }
+      const ph = ctaL.length > 1 ? 112 : 76, py = H - 20 - ph;
+      ctx.fillStyle = ORANGE; dvRet(ctx, 90, py, W - 180, ph, 38); ctx.fill();
       ctx.fillStyle = "#fff"; ctx.textBaseline = "middle";
-      const nums = $("#dvWa").checked ? dvWas() : [];
-      const ctaTxt = nums.length ? `📲 ${nums.map(fmtTelBR).join("  ·  ")}` : "Peça já pelo WhatsApp  📲";
-      let cfs = 38; ctx.font = `700 ${cfs}px Poppins, sans-serif`;
-      while (ctx.measureText(ctaTxt).width > W - 330 && cfs > 26) { cfs -= 2; ctx.font = `700 ${cfs}px Poppins, sans-serif`; }
-      ctx.fillText(ctaTxt, W / 2, H - 58);
+      ctaL.forEach((l, i) => ctx.fillText(l, W / 2, py + ph / 2 + (i - (ctaL.length - 1) / 2) * (cfs + 6)));
       ctx.textBaseline = "alphabetic";
       ["#dvShare", "#dvBaixar", "#dvCopiar"].forEach((s) => ($(s).disabled = false));
     }
@@ -2258,7 +2259,8 @@ ${linkRastreio(e.codigo)}`),
       dvAtualizar();
     });
     $("#dvCtaOutra").addEventListener("click", () => { $("#dvCta").value = dvProxCta(); dvAtualizar(); });
-    $("#dvCta").addEventListener("input", () => { if (dvProd) $("#dvTxt").value = dvLegenda(dvProd); });
+    let dvCtaT = null;
+    $("#dvCta").addEventListener("input", () => { if (!dvProd) return; $("#dvTxt").value = dvLegenda(dvProd); clearTimeout(dvCtaT); dvCtaT = setTimeout(() => dvDesenhar(dvProd), 300); });
     const dvNomeArq = () => "vip-" + String(dvProd.name).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60) + ".png";
     const dvBlob = () => new Promise((ok) => $("#dvCanvas").toBlob(ok, "image/png"));
     async function dvCopiarTxt() {
