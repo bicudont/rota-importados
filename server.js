@@ -731,7 +731,14 @@ function limparPromo(v) {
   if (start && Date.parse(start) >= Date.parse(end)) throw new Error("O fim da oferta precisa ser depois do início.");
   // currency: "USD" acompanha a cotação; "BRL" é preço fixo em reais (Pix), não muda com o dólar
   const currency = v.currency === "BRL" ? "BRL" : "USD";
-  return { price: Math.round(price * 100) / 100, currency, start, end };
+  const out = { price: Math.round(price * 100) / 100, currency, start, end };
+  // Oferta no varejo (opcional, mesma moeda): preço diferente do atacado. Vazio = o varejo segue a regra de sempre.
+  const pv = Number(v.priceVarejo);
+  if (v.priceVarejo != null && v.priceVarejo !== "") {
+    if (!(pv > 0 && pv < 1e7)) throw new Error("Oferta no varejo: informe um valor maior que zero.");
+    out.priceVarejo = Math.round(pv * 100) / 100;
+  }
+  return out;
 }
 
 // Produto criado no painel ou trazido por "produtos extras" (fica em ajustes.novos, não no Catálogo Pro)

@@ -972,9 +972,12 @@
         <fieldset class="oferta" id="dOferta">
           <legend>Oferta / promoção <span class="badge" id="dOfEstado" hidden></span></legend>
           <div class="grid2">
-            <div><label class="lbl" for="dOfPreco" id="dOfPrecoLbl">Preço da oferta</label>
+            <div><label class="lbl" for="dOfPreco" id="dOfPrecoLbl">Oferta no atacado</label>
               <div class="of-valor"><select class="field" id="dOfMoeda" aria-label="Moeda da oferta"><option value="USD">US$</option><option value="BRL">R$</option></select><input class="field" id="dOfPreco" inputmode="decimal" placeholder="Vazio = sem oferta" /></div>
-              <div class="hint" id="dOfMoedaHint"></div><div class="preview" id="dOfBR"></div></div>
+              <div class="hint" id="dOfMoedaHint"></div><div class="preview" id="dOfBR"></div>
+              <label class="lbl" for="dOfPrecoV" style="margin-top:10px">Oferta no varejo <span class="muted small">(opcional, mesma moeda)</span></label>
+              <input class="field" id="dOfPrecoV" inputmode="decimal" placeholder="Vazio = segue o atacado" />
+              <div class="preview" id="dOfBRV"></div></div>
             <div>
               <span class="lbl">Duração rápida</span>
               <div class="chips" id="dOfAtalhos"><button type="button" class="btn btn--sm" data-of="1h">24 horas</button><button type="button" class="btn btn--sm" data-of="3">3 dias</button><button type="button" class="btn btn--sm" data-of="7">7 dias</button><button type="button" class="btn btn--sm" data-of="30">30 dias</button></div>
@@ -2022,7 +2025,7 @@ ${linkRastreio(e.codigo)}`),
       const atN = precoPix(p.price), vaN = precoVarejoPix(p.price);
       if (atN == null) return null; // sem cotação ou sem preço
       const at = !of ? atN : of.currency === "BRL" ? of.price : precoPix(of.price);
-      const va = !of ? vaN : of.currency === "BRL" ? of.price : precoVarejoPix(of.price);
+      const va = !of ? vaN : of.currency === "BRL" ? ofertaVarejo(of) : precoVarejoPix(ofertaVarejo(of));
       const { n } = cartaoCfg(), ca = precoCartao(va);
       return { of, pct: of ? ofertaPct(p) : 0, at, va, ca, atN, vaN, n, parc: n > 1 ? Math.round((ca / n) * 100) / 100 : null, ate: of ? new Date(of.end) : null };
     }
@@ -2748,8 +2751,9 @@ ${linkRastreio(e.codigo)}`),
       if (!p || !(p.price > 0)) return null;
       if (!(cot("pix") || cot("efetivo"))) return p.price; // sem cotação: fica em US$, como antes
       const of = estadoOferta(p) === "ativa" ? p.promo : null;
-      if (of && of.currency === "BRL") return of.price;
-      const v = of ? of.price : p.price;
+      const ofp = of ? (tab === "varejo" ? ofertaVarejo(of) : of.price) : null; // varejo pode ter oferta própria
+      if (of && of.currency === "BRL") return ofp;
+      const v = of ? ofp : p.price;
       return tab === "varejo" ? precoVarejoPix(v) : precoPix(v);
     }
     let nTabela = "atacado"; // tabela usada para os próximos itens adicionados
@@ -3469,6 +3473,7 @@ ${linkRastreio(e.codigo)}`),
       $("#dEstoque").value = p && p.stock != null ? p.stock : "";
       const o = p && p.promo;
       $("#dOfPreco").value = o && o.price > 0 ? String(o.price).replace(".", ",") : "";
+      $("#dOfPrecoV").value = o && o.priceVarejo > 0 ? String(o.priceVarejo).replace(".", ",") : "";
       $("#dOfMoeda").value = o && o.currency === "BRL" ? "BRL" : "USD";
       $("#dOfIni").value = o ? paraCampoData(o.start) : "";
       $("#dOfFim").value = o ? paraCampoData(o.end) : "";
@@ -3505,9 +3510,16 @@ ${linkRastreio(e.codigo)}`),
     // Oferta no editor: mostra o preço em reais, o desconto e a situação (ativa, agendada, encerrada)
     const promoDoForm = () => {
       const preco = numOuNull($("#dOfPreco").value), ini = $("#dOfIni").value, fim = $("#dOfFim").value;
-      if (preco == null && !ini && !fim) return null;
-      return { price: preco, currency: $("#dOfMoeda").value, start: ini ? new Date(ini).toISOString() : "", end: fim ? new Date(fim).toISOString() : "" };
+      const pv = numOuNull($("#dOfPrecoV").value);
+      if (preco == null && pv == null && !ini && !fim) return null;
+      const o = { price: preco, currency: $("#dOfMoeda").value, start: ini ? new Date(ini).toISOString() : "", end: fim ? new Date(fim).toISOString() : "" };
+      if (pv != null) o.priceVarejo = pv;
+      return o;
     };
+    // Preço da oferta no varejo (na moeda da oferta): o próprio, se houver; senão o mesmo do atacado
+    const ofertaVarejo = (o) => (o && o.priceVarejo > 0 ? o.priceVarejo : o ? o.price : null);
+    // Varejo normal na moeda da oferta (US$ = o preço; R$ = convertido pela cotação de varejo)
+    const varejoNormalNaMoeda = (p) => (p.promo && p.promo.currency === "BRL" ? precoVarejoPix(p.price) : p.price);
     function ofertaBR() {
       const normal = numOuNull($("#dPreco").value), o = promoDoForm(), el = $("#dOfBR"), est = $("#dOfEstado");
       const emReal = $("#dOfMoeda").value === "BRL";
@@ -3522,12 +3534,23 @@ ${linkRastreio(e.codigo)}`),
       else if (!(ref > o.price)) el.textContent = `A oferta precisa ser menor que o preço normal${emReal && ref ? ` (hoje ${brl(ref)} no Pix)` : ""}.`;
       else if (emReal) el.textContent = `No site: ${brl(o.price)} no Pix, fixo · −${pct}% (preço normal hoje: ${brl(ref)})`;
       else { const pix = precoPix(o.price); el.textContent = `${pix != null ? `No site: ${brl(pix)} no Pix · ` : ""}−${pct}% (de ${usd(normal)} por ${usd(o.price)})`; }
+      // Prévia da oferta no varejo
+      const elV = $("#dOfBRV");
+      if (o.priceVarejo == null) elV.textContent = "Varejo: mesma oferta do atacado" + (emReal ? "." : " (convertida pela cotação de varejo).");
+      else if (!(o.priceVarejo > 0)) elV.textContent = "Preço inválido. Use apenas números, ex.: 39,90";
+      else {
+        const refV = varejoNormalNaMoeda(p);
+        const vR = emReal ? o.priceVarejo : precoVarejoPix(o.priceVarejo);
+        if (refV == null) elV.textContent = "Informe o preço normal e a cotação para comparar.";
+        else if (!(refV > o.priceVarejo)) elV.textContent = `A oferta no varejo precisa ser menor que o varejo normal (${emReal ? brl(refV) : usd(refV)}).`;
+        else elV.textContent = `Varejo no site: ${vR != null ? brl(vR) + " no Pix · " : ""}−${Math.round((1 - o.priceVarejo / refV) * 100)}%`;
+      }
       const e = o.end ? estadoOferta(p) : "";
       const ROT = { ativa: ["Ativa agora", "b-new"], agendada: ["Agendada", "b-edit"], encerrada: ["Encerrada", "b-off"], invalida: ["Não aparece", "b-out"] };
       est.hidden = !e;
       if (e) { est.textContent = ROT[e][0]; est.className = "badge " + ROT[e][1]; }
     }
-    ["#dOfPreco", "#dOfIni", "#dOfFim", "#dOfMoeda"].forEach((s) => $(s).addEventListener("input", ofertaBR));
+    ["#dOfPreco", "#dOfPrecoV", "#dOfIni", "#dOfFim", "#dOfMoeda"].forEach((s) => $(s).addEventListener("input", ofertaBR));
     $("#dOfAtalhos").addEventListener("click", (e) => {
       const b = e.target.closest("[data-of]");
       if (!b) return;
@@ -3597,6 +3620,11 @@ ${linkRastreio(e.codigo)}`),
         const ref = promo.currency === "BRL" ? precoPix(preco) : preco;
         if (promo.currency === "BRL" && ref == null) return toast("Oferta em R$: informe o preço normal e a cotação do dólar para comparar.", true), $("#dOfPreco").focus();
         if (!(ref > promo.price)) return toast("Oferta: o preço da oferta precisa ser menor que o preço normal.", true), $("#dOfPreco").focus();
+        if (promo.priceVarejo != null) {
+          const refV = promo.currency === "BRL" ? precoVarejoPix(preco) : preco;
+          if (!(promo.priceVarejo > 0)) return toast("Oferta no varejo: use só números, ex.: 49,90 (ou deixe vazio).", true), $("#dOfPrecoV").focus();
+          if (!(refV > promo.priceVarejo)) return toast("Oferta no varejo: precisa ser menor que o preço normal do varejo.", true), $("#dOfPrecoV").focus();
+        }
         if (!promo.end) return toast("Oferta: informe até quando ela vale (Termina em).", true), $("#dOfFim").focus();
         if (promo.start && promo.start >= promo.end) return toast("Oferta: o fim precisa ser depois do início.", true), $("#dOfFim").focus();
       }
@@ -4611,7 +4639,7 @@ ${linkRastreio(e.codigo)}`),
       if (pixN == null) return null;
       const vN = precoVarejoPix(p.price), of = emOfertaExp(p) ? p.promo : null;
       const pix = !of ? pixN : of.currency === "BRL" ? of.price : precoPix(of.price);
-      const v = !of ? vN : of.currency === "BRL" ? of.price : precoVarejoPix(of.price);
+      const v = !of ? vN : of.currency === "BRL" ? ofertaVarejo(of) : precoVarejoPix(ofertaVarejo(of));
       const { n } = cartaoCfg(), t = precoCartao(v), tN = precoCartao(vN);
       const out = [];
       if (o.atac) out.push({ rot: "Atacado", valor: brl(pix), de: of ? brl(pixN) : "", nota: "no Pix" });

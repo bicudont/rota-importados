@@ -115,7 +115,9 @@
         const usd = emOferta && !emReal ? o.price : normal;
         const preco = emOferta ? (emReal ? o.price : conv(o.price)) : normalSite;
         const precoAntigo = emOferta && preco != null ? normalSite : null;
-        const precoVarejo = emOferta ? (emReal ? o.price : convV(o.price)) : convV(normal);
+        // Varejo: usa a oferta própria do varejo (priceVarejo) quando houver e for menor que o varejo normal
+        const ofV = emOferta && o.priceVarejo > 0 ? (emReal ? o.priceVarejo : convV(o.priceVarejo)) : null;
+        const precoVarejo = emOferta ? (ofV != null && ofV < convV(normal) ? ofV : emReal ? o.price : convV(o.price)) : convV(normal);
         const precoVarejoAntigo = emOferta && precoVarejo != null ? convV(normal) : null;
         // Oferta agendada: recarrega os preços quando ela começar (se a página ficar aberta)
         // e quando uma oferta terminar, para o preço voltar ao normal
