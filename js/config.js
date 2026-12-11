@@ -9,7 +9,7 @@ window.STORE = {
   whatsapp: "5511972265396",
   // Link de convite do Grupo VIP (página rotaimportados.com/grupo-vip), ex: "https://chat.whatsapp.com/AbCdEf123".
   // Vazio: o botão abre o WhatsApp da loja com a mensagem "Quero entrar no Grupo VIP".
-  grupoVip: "https://chat.whatsapp.com/JNbJz8D1VpeBD2ntpRjUxv",
+  grupoVip: "https://chat.whatsapp.com/IQrsFd0wNmpB29NjP6JYf5",
   // Deixe vazio ("") o que não quiser mostrar no site — nada aparece sem estar preenchido
   instagram: "", // ex: "https://instagram.com/rotaimportados"
   cidade: "",
