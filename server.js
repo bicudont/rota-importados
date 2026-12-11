@@ -857,7 +857,7 @@ function salvarVarios(d) {
   for (const it of d.itens.slice(0, 20000)) {
     const sku = texto(it && it.sku, 120);
     const enviados = {};
-    for (const k of ["photos", "description", "price"]) if (it && k in (it.campos || {})) enviados[k] = it.campos[k]; // price: alterar preço em lote
+    for (const k of ["photos", "description", "price", "tags"]) if (it && k in (it.campos || {})) enviados[k] = it.campos[k]; // price: alterar preço em lote; tags: marcar "Mais vendido" em lote
     try { aplicarCampos(aj, { products: doCatalogo.has(sku) ? [doCatalogo.get(sku)] : [] }, sku, limparCampos(enviados)); ok++; } catch {}
   }
   gravarJSON(F.ajustes, aj);

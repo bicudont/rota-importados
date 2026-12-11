@@ -613,6 +613,7 @@
             <option value="esgotado">Esgotados</option>
             <option value="semfoto">Sem foto</option>
             <option value="sempreco">Sem preço</option>
+            <option value="mv">⭐ Mais vendidos</option>
             <option value="oferta">Em oferta agora</option>
             <option value="ofertaag">Ofertas agendadas</option>
             <option value="ofertafim">Ofertas encerradas</option>
@@ -655,6 +656,8 @@
           <button class="btn btn--sm" data-seltodos>Selecionar todos</button>
           <button class="btn btn--sm" data-bulk="true">Mostrar no site</button>
           <button class="btn btn--sm" data-bulk="false">Ocultar do site</button>
+          <button class="btn btn--sm" data-bulk-mv="1">⭐ Marcar Mais vendido</button>
+          <button class="btn btn--sm" data-bulk-mv="0">Tirar de Mais vendidos</button>
           <button class="btn btn--sm" id="bulkCat">Mudar categoria…</button>
           <button class="btn btn--sm" id="bulkPreco">💲 Alterar preço…</button>
           <button class="btn btn--sm btn--danger" id="bulkExcluir">🗑️ Excluir…</button>
@@ -998,6 +1001,7 @@
           <div class="hint">A primeira foto é a principal. As fotos são reduzidas para até 1200 px antes do envio.</div>
         </div>
         <label class="switch"><input type="checkbox" id="dAtivo" /> Visível no site</label>
+        <label class="switch"><input type="checkbox" id="dMV" /> ⭐ Mais vendido <span class="muted small">(aparece em “Mais vendidos” no menu do site)</span></label>
       </div>
       <div class="dlg__foot">
         <div><button type="button" class="btn btn--danger" id="dRestaurar"></button><a class="btn" id="dVer" target="_blank" rel="noopener">Ver no site ↗</a></div>
@@ -3138,6 +3142,7 @@ ${linkRastreio(e.codigo)}`),
       ofertafim: (p) => estadoOferta(p) === "encerrada",
       editado: (p) => p._editados.length > 0,
       novo: (p) => p._novo && !p.origem,
+      mv: (p) => ehMV(p),
     };
     function renderProdutos() {
       const q = norm($("#pBusca").value).trim().split(/\s+/).filter(Boolean);
@@ -3181,7 +3186,7 @@ ${linkRastreio(e.codigo)}`),
             return `<div class="row${p.active === false ? " row--off" : ""}" data-sku="${esc(p.sku)}" tabindex="0" role="button" aria-label="Editar ${esc(p.name)}">
               <input type="checkbox" data-sel aria-label="Selecionar ${esc(p.name)}"${sel.has(p.sku) ? " checked" : ""} />
               <img src="${p._fotos.length ? fotoURL(p._fotos[0]) : SEMFOTO}" alt="" loading="lazy" onerror="this.onerror=null;this.src='${SEMFOTO}'" />
-              <div style="min-width:0"><div class="nm">${esc(p.name)}${p._novo && !p.origem ? '<span class="badge b-new">Criado aqui</span>' : p._editados.length ? '<span class="badge b-edit">Editado</span>' : ""}</div><div class="meta">${esc(p.sku)}${p.brand ? " · " + esc(p.brand) : ""}${p.sector ? " · " + esc(p.sector) : ""}${p.subsector ? " › " + esc(p.subsector) : ""}</div></div>
+              <div style="min-width:0"><div class="nm">${esc(p.name)}${p._novo && !p.origem ? '<span class="badge b-new">Criado aqui</span>' : p._editados.length ? '<span class="badge b-edit">Editado</span>' : ""}${ehMV(p) ? '<span class="badge b-promo">⭐ Mais vendido</span>' : ""}</div><div class="meta">${esc(p.sku)}${p.brand ? " · " + esc(p.brand) : ""}${p.sector ? " · " + esc(p.sector) : ""}${p.subsector ? " › " + esc(p.subsector) : ""}</div></div>
               <div class="num c-price">${preco}</div>
               <div class="num c-stock">${p.stock == null ? "—" : p.stock === 0 ? '<span class="badge b-out">0</span>' : p.stock}</div>
               <div class="c-vis">${p.active === false ? '<span class="badge b-off">Oculto</span>' : motivoFora(p) ? `<span class="badge b-off" title="Regra de exibição (aba Pendências)">Fora do site: ${motivoFora(p)}</span>` : p.stock === 0 ? '<span class="badge b-out">Esgotado</span>' : '<span class="badge b-new">Visível</span>'}</div>
@@ -3376,6 +3381,26 @@ ${linkRastreio(e.codigo)}`),
       b.disabled = false;
     }));
 
+    // Mais vendidos: etiqueta "Mais vendido" (o site cria o item no menu, a página e a vitrine com ela)
+    const MV_TAG = "Mais vendido";
+    const tagsDe = (t) => String(t || "").split(/[,;|]/).map((x) => x.trim()).filter(Boolean);
+    const ehMvTag = (t) => /^mais\s+vendid/i.test(t);
+    const ehMV = (p) => tagsDe(p.tags).some(ehMvTag);
+    // Liga/desliga a etiqueta mantendo as outras ("Mais vendido" vai para o começo, para aparecer no card)
+    const comMV = (tags, sim) => { const resto = tagsDe(tags).filter((t) => !ehMvTag(t)); return (sim ? [MV_TAG, ...resto] : resto).join(", "); };
+    $$("[data-bulk-mv]").forEach((b) => b.addEventListener("click", async () => {
+      const sim = b.dataset.bulkMv === "1";
+      const itens = [...sel].map((s) => PROD.find((p) => p.sku === s)).filter((p) => p && ehMV(p) !== sim).map((p) => ({ sku: p.sku, campos: { tags: comMV(p.tags, sim) } }));
+      if (!itens.length) return toast(sim ? "Os selecionados já estão em Mais vendidos." : "Nenhum dos selecionados está em Mais vendidos.");
+      b.disabled = true;
+      try {
+        const r = await api("PUT", "completar", { itens });
+        D.ajustes = r.ajustes; sel.clear(); montar(); renderProdutos(); renderGeral();
+        toast(sim ? `${itens.length} produto(s) em Mais vendidos` : `${itens.length} produto(s) tirados de Mais vendidos`);
+      } catch (err) { toast(err.message, true); }
+      b.disabled = false;
+    }));
+
     /* ---------- Editor ---------- */
     let ed = null; // { sku, fotos, novo }
     const dlg = $("#dlg");
@@ -3478,6 +3503,7 @@ ${linkRastreio(e.codigo)}`),
       $("#dOfIni").value = o ? paraCampoData(o.start) : "";
       $("#dOfFim").value = o ? paraCampoData(o.end) : "";
       $("#dTags").value = p ? p.tags || "" : "";
+      $("#dMV").checked = tagsDe($("#dTags").value).some(ehMvTag);
       $("#dDesc").value = p ? p.description || "" : "";
       $("#dAtivo").checked = !p || p.active !== false;
       const info = $("#dEditInfo");
@@ -3506,6 +3532,9 @@ ${linkRastreio(e.codigo)}`),
       ofertaBR();
     }
     $("#dPreco").addEventListener("input", precoBR);
+    // Caixa "Mais vendido" e o campo de etiquetas andam juntos
+    $("#dMV").addEventListener("change", () => { $("#dTags").value = comMV($("#dTags").value, $("#dMV").checked); });
+    $("#dTags").addEventListener("input", () => { $("#dMV").checked = tagsDe($("#dTags").value).some(ehMvTag); });
 
     // Oferta no editor: mostra o preço em reais, o desconto e a situação (ativa, agendada, encerrada)
     const promoDoForm = () => {

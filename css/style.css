@@ -198,6 +198,11 @@ h1, h2, h3 { font-family: var(--font-head); line-height: 1.15; letter-spacing: -
 .nav__link--promo.active { box-shadow: inset 0 -2px 0 var(--yellow); }
 .promo-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--yellow); box-shadow: 0 0 0 2px #fff3a6; margin-right: 8px; vertical-align: 1px; }
 .dept__item--promo, .menu__item--promo { font-weight: 700; color: var(--navy); }
+.nav__link--mv { color: #ffb347; font-weight: 700; }
+.nav__link--mv:hover, .nav__link--mv.active { color: #ffb347; }
+.nav__link--mv.active { box-shadow: inset 0 -2px 0 #ffb347; }
+.mv-star { font-style: normal; color: var(--orange); margin-right: 8px; }
+.dept__item--mv, .menu__item--mv { font-weight: 700; color: var(--navy); }
 
 /* ---------- Menu lateral (celular) ---------- */
 .menu {

@@ -218,17 +218,20 @@
   /* ---------- Endereços (rotas com #, sem mudar o servidor) ---------- */
   const PAGE = 24;
   const ORDENS = ["destaque", "recentes", "menor", "maior", "nome"];
-  let state = { cat: "todos", sub: "", marca: "", q: "", sort: "destaque", disp: false, oferta: false, limite: PAGE };
+  let state = { cat: "todos", sub: "", marca: "", q: "", sort: "destaque", disp: false, oferta: false, mv: false, limite: PAGE };
   // Em oferta agora (preço anterior maior que o atual)
   const ehOferta = (p) => !!(p.preco && p.precoAntigo && p.preco < p.precoAntigo);
+  // Mais vendidos: escolhidos no painel (etiqueta "Mais vendido")
+  const ehMaisVendido = (p) => (p.tags || []).some((t) => /^mais\s+vendid/i.test(t));
   let VIEW = "home";
   const TITULO = document.title;
 
   const prodHref = (p) => "#/produto/" + encodeURIComponent(p.id);
   function catalogHref(o = {}) {
-    const st = { cat: "todos", sub: "", marca: "", q: "", sort: "destaque", disp: false, oferta: false, ...o };
+    const st = { cat: "todos", sub: "", marca: "", q: "", sort: "destaque", disp: false, oferta: false, mv: false, ...o };
     const prm = new URLSearchParams();
     if (st.oferta) prm.set("ofertas", "1");
+    if (st.mv) prm.set("maisvendidos", "1");
     if (st.cat !== "todos") prm.set("cat", st.cat);
     if (st.cat !== "todos" && st.sub) prm.set("sub", st.sub);
     if (st.marca) prm.set("marca", st.marca);
@@ -403,12 +406,17 @@
   // "Ofertas" é sempre o primeiro item dos menus (só aparece quando há produto em oferta)
   const nOfertas = PRODUTOS.filter((p) => ehOferta(p) && !esgotado(p)).length;
   const hrefOfertas = catalogHref({ oferta: true });
-  $("#navLinks").innerHTML = (nOfertas ? `<li><a href="${hrefOfertas}" class="nav__link nav__link--promo" data-cat="__ofertas">Ofertas</a></li>` : "") +
+  // "Mais vendidos" logo depois de Ofertas (só aparece quando há produto marcado no painel)
+  const nMv = PRODUTOS.filter(ehMaisVendido).length;
+  const hrefMv = catalogHref({ mv: true });
+  const navMv = nMv ? `<li><a href="${hrefMv}" class="nav__link nav__link--mv" data-cat="__maisvendidos">Mais vendidos</a></li>` : "";
+  const itMv = (cls) => (nMv ? `<li><a href="${hrefMv}" class="${cls} ${cls}--mv" data-cat="__maisvendidos"><span><i class="mv-star" aria-hidden="true">★</i>Mais vendidos</span><small>${nMv}</small></a></li>` : "");
+  $("#navLinks").innerHTML = (nOfertas ? `<li><a href="${hrefOfertas}" class="nav__link nav__link--promo" data-cat="__ofertas">Ofertas</a></li>` : "") + navMv +
     CATS.map((c) => `<li><a href="${catalogHref({ cat: c.id })}" class="nav__link" data-cat="${esc(c.id)}">${esc(c.nome)}</a></li>`).join("");
-  deptMenu.innerHTML = `<ul>${nOfertas ? `<li><a href="${hrefOfertas}" class="dept__item dept__item--promo" data-cat="__ofertas"><span><i class="promo-dot" aria-hidden="true"></i>Ofertas</span><small>${nOfertas}</small></a></li>` : ""}${deptos
+  deptMenu.innerHTML = `<ul>${nOfertas ? `<li><a href="${hrefOfertas}" class="dept__item dept__item--promo" data-cat="__ofertas"><span><i class="promo-dot" aria-hidden="true"></i>Ofertas</span><small>${nOfertas}</small></a></li>` : ""}${itMv("dept__item")}${deptos
     .map((c) => `<li><a href="${catalogHref({ cat: c.id })}" class="dept__item" data-cat="${esc(c.id)}"><span>${esc(c.nome)}</span><small>${nDept(c.id)}</small></a></li>`)
     .join("")}</ul>`;
-  $("#menuList").innerHTML = (nOfertas ? `<li><a href="${hrefOfertas}" class="menu__item menu__item--promo" data-cat="__ofertas"><span><i class="promo-dot" aria-hidden="true"></i>Ofertas</span><small>${nOfertas}</small></a></li>` : "") + deptos
+  $("#menuList").innerHTML = (nOfertas ? `<li><a href="${hrefOfertas}" class="menu__item menu__item--promo" data-cat="__ofertas"><span><i class="promo-dot" aria-hidden="true"></i>Ofertas</span><small>${nOfertas}</small></a></li>` : "") + itMv("menu__item") + deptos
     .map((c) => `<li><a href="${catalogHref({ cat: c.id })}" class="menu__item" data-cat="${esc(c.id)}"><span>${esc(c.nome)}</span><small>${nDept(c.id)}</small></a></li>`)
     .join("");
 
@@ -425,7 +433,7 @@
 
   // Marca o departamento atual em todos os menus
   function marcarDepartamento() {
-    const atual = VIEW === "catalogo" ? (state.oferta && state.cat === "todos" ? "__ofertas" : state.cat) : VIEW === "produto" && produtoAtual ? produtoAtual.categoria : null;
+    const atual = VIEW === "catalogo" ? (state.mv && state.cat === "todos" ? "__maisvendidos" : state.oferta && state.cat === "todos" ? "__ofertas" : state.cat) : VIEW === "produto" && produtoAtual ? produtoAtual.categoria : null;
     document.querySelectorAll(".nav__link, .dept__item, .menu__item").forEach((el) => {
       const on = el.dataset.cat === atual;
       el.classList.toggle("active", on);
@@ -521,6 +529,7 @@
       (ignorar === "marca" || !o.marca || p.marca === o.marca) &&
       (ignorar === "disp" || !o.disp || !esgotado(p)) &&
       (ignorar === "oferta" || !o.oferta || ehOferta(p)) &&
+      (ignorar === "mv" || !o.mv || ehMaisVendido(p)) &&
       (!q || textoBusca(p).includes(q))
     );
   };
@@ -590,6 +599,7 @@
     if (state.q) ativos.push(["q", `“${state.q}”`]);
     if (state.disp) ativos.push(["disp", "Somente disponíveis"]);
     if (state.oferta) ativos.push(["oferta", "Em oferta"]);
+    if (state.mv) ativos.push(["mv", "Mais vendidos"]);
     $("#activeFilters").innerHTML = ativos.length
       ? ativos.map(([k, t]) => `<button class="af" data-rm-filter="${k}" aria-label="Remover filtro ${esc(t)}">${esc(t)} <span aria-hidden="true">✕</span></button>`).join("") +
         `<button class="link-btn af__clear" data-rm-filter="all">Limpar tudo</button>`
@@ -626,7 +636,7 @@
   const limparFiltros = () => {
     input.value = "";
     $("#fMarcaBusca").value = "";
-    setFiltro({ cat: "todos", sub: "", marca: "", q: "", disp: false, oferta: false });
+    setFiltro({ cat: "todos", sub: "", marca: "", q: "", disp: false, oferta: false, mv: false });
   };
   $("#activeFilters").addEventListener("click", (e) => {
     const b = e.target.closest("[data-rm-filter]");
@@ -634,7 +644,7 @@
     const k = b.dataset.rmFilter;
     if (k === "all") return limparFiltros();
     if (k === "q") input.value = "";
-    setFiltro(k === "cat" ? { cat: "todos", sub: "" } : k === "disp" || k === "oferta" ? { [k]: false } : { [k]: "" });
+    setFiltro(k === "cat" ? { cat: "todos", sub: "" } : k === "disp" || k === "oferta" || k === "mv" ? { [k]: false } : { [k]: "" });
   });
   $("#clearFilters").addEventListener("click", limparFiltros);
   $("#emptyClear").addEventListener("click", limparFiltros);
@@ -690,6 +700,7 @@
 
   function tituloListagem() {
     if (state.q) return `Resultados para “${state.q}”`;
+    if (state.mv) return state.cat !== "todos" ? `Mais vendidos em ${catName(state.cat)}` : state.marca ? `Mais vendidos ${state.marca}` : "Mais vendidos";
     if (state.oferta) return state.cat !== "todos" ? `Ofertas em ${catName(state.cat)}` : state.marca ? `Ofertas ${state.marca}` : "Ofertas";
     if (state.cat !== "todos" && state.sub) return `${catName(state.cat)} › ${state.sub}`;
     if (state.cat !== "todos") return catName(state.cat);
@@ -711,6 +722,7 @@
     $("#catTitle").textContent = titulo;
     const migalhas = [["Início", "#/"], ["Produtos", catalogHref()]];
     if (state.oferta) migalhas.push(["Ofertas", catalogHref({ oferta: true })]);
+    if (state.mv) migalhas.push(["Mais vendidos", catalogHref({ mv: true })]);
     if (state.cat !== "todos") migalhas.push([catName(state.cat), catalogHref({ cat: state.cat })]);
     if (state.cat !== "todos" && state.sub) migalhas.push([state.sub, catalogHref({ cat: state.cat, sub: state.sub })]);
     if (state.marca) migalhas.push([state.marca, catalogHref({ cat: state.cat, sub: state.sub, marca: state.marca })]);
@@ -806,6 +818,8 @@
     // Ofertas: sempre a primeira vitrine (produtos com preço anterior maior que o atual, maior desconto primeiro)
     const ofertas = PRODUTOS.filter((p) => off(p) > 0 && !esgotado(p)).sort((a, b) => off(b) - off(a));
     if (ofertas.length >= 1) html.push(shelfHTML("Ofertas", ofertas, verTodos(catalogHref({ oferta: true }), ofertas.length), "promo"));
+    const maisVendidos = PRODUTOS.filter(ehMaisVendido).sort(disponiveisPrimeiro);
+    if (maisVendidos.length) html.push(shelfHTML("Mais vendidos", maisVendidos, verTodos(catalogHref({ mv: true }), maisVendidos.length), "destaque"));
 
     // Departamentos (imagem = foto real de um produto do departamento)
     if (CATS.length) {
@@ -830,7 +844,7 @@
     // Vitrines pelas tags cadastradas (ex.: "Mais vendido"), sem inventar classificações.
     // Ordenadas pela ordem dos departamentos do painel (o departamento da maioria dos produtos da tag).
     const porTag = {};
-    PRODUTOS.forEach((p) => (p.tags || []).slice(0, 1).forEach((t) => (porTag[t] = porTag[t] || []).push(p)));
+    PRODUTOS.forEach((p) => (p.tags || []).slice(0, 1).filter((t) => !/^mais\s+vendid/i.test(t)).forEach((t) => (porTag[t] = porTag[t] || []).push(p)));
     const depDaTag = (ps) => {
       const n = {};
       ps.forEach((p) => (n[p.categoria] = (n[p.categoria] || 0) + 1));
@@ -1038,6 +1052,7 @@
         sort: ORDENS.includes(prm.get("ordem")) ? prm.get("ordem") : "destaque",
         disp: prm.get("disp") === "1",
         oferta: prm.get("ofertas") === "1",
+        mv: prm.get("maisvendidos") === "1",
         limite: PAGE,
       };
       input.value = state.q;
