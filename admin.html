@@ -849,7 +849,8 @@
           <div class="stack">
             <div class="card">
               <h2 style="margin-bottom:10px">Ofertas</h2>
-              <label class="switch"><input type="checkbox" id="eSoOferta" /> Só produtos em oferta <span class="muted small" id="eSoOfertaN"></span></label>
+              <label class="switch"><input type="checkbox" id="eSoOferta" /> Só produtos em oferta <span class="muted small" id="eSoOfertaN"></span></label><br />
+              <label class="switch" style="margin-top:8px"><input type="checkbox" id="eSoMV" /> ⭐ Só Mais vendidos <span class="muted small" id="eSoMVN"></span></label>
               <div class="muted small" style="margin-top:6px">Gera o catálogo (PDF e texto do WhatsApp) só com as ofertas válidas agora.</div>
             </div>
             <div class="card">
@@ -4620,6 +4621,7 @@ ${linkRastreio(e.codigo)}`),
     function filtroEstFoto(p) {
       const esg = p.stock === 0, temFoto = p._fotos.length > 0;
       if ($("#eSoOferta").checked && estadoOferta(p) !== "ativa") return false;
+      if ($("#eSoMV").checked && !ehMV(p)) return false;
       return (esg ? $("#eSemEst").checked : $("#eComEst").checked) && (temFoto ? $("#eComFoto").checked : $("#eSemFoto").checked);
     }
     const filtroBase = (p) => filtroEstFoto(p) && !eMarcaFora.has(marcaDe(p));
@@ -4720,6 +4722,7 @@ ${linkRastreio(e.codigo)}`),
       const vis = visiveis();
       const n = (fn) => `(${vis.filter(fn).length.toLocaleString("pt-BR")})`;
       $("#eSoOfertaN").textContent = n((p) => estadoOferta(p) === "ativa");
+      $("#eSoMVN").textContent = n((p) => ehMV(p));
       $("#eComEstN").textContent = n((p) => p.stock !== 0);
       $("#eSemEstN").textContent = n((p) => p.stock === 0);
       $("#eComFotoN").textContent = n((p) => p._fotos.length > 0);
@@ -4748,6 +4751,8 @@ ${linkRastreio(e.codigo)}`),
       $("#eCompleto").disabled = $("#ePorCat").disabled = !total || gerando;
     }
 
+    // Título conforme os filtros: Ofertas, Mais vendidos ou os dois
+    const tituloExp = (padrao) => { const o = $("#eSoOferta").checked, m = $("#eSoMV").checked; return o && m ? "Mais vendidos em oferta" : o ? "Ofertas" : m ? "Mais vendidos" : padrao; };
     async function baixarPDF(titulo, grupos, prefixo) {
       const r = await CatalogoPDF.gerar({
         titulo, grupos, loja: lojaPDF(), logo: "/img/logo.png",
@@ -4770,7 +4775,7 @@ ${linkRastreio(e.codigo)}`),
       try {
         if (modo === "completo") {
           const gs = gruposExp().filter((g) => g.produtos.length);
-          const r = await baixarPDF($("#eSoOferta").checked ? "Ofertas" : "Catálogo completo", gs, "");
+          const r = await baixarPDF(tituloExp("Catálogo completo"), gs, "");
           $("#eStatus").textContent = `PDF completo baixado: ${r.paginas} páginas, ${(r.blob.size / 1048576).toFixed(1)} MB.`;
         } else {
           const lista = setor ? [setor] : gruposExp().filter((g) => g.produtos.length).map((g) => g.nome);
@@ -4792,7 +4797,7 @@ ${linkRastreio(e.codigo)}`),
       $("#eBar").hidden = true;
       renderExportar();
     }
-    ["#eSoOferta", "#eComEst", "#eSemEst", "#eComFoto", "#eSemFoto", "#ePrAtac", "#ePrVar", "#ePrCart"].forEach((s) => $(s).addEventListener("change", renderExportar));
+    ["#eSoOferta", "#eSoMV", "#eComEst", "#eSemEst", "#eComFoto", "#eSemFoto", "#ePrAtac", "#ePrVar", "#ePrCart"].forEach((s) => $(s).addEventListener("change", renderExportar));
     $("#eCats").addEventListener("change", (e) => {
       const s = e.target.dataset.setor;
       if (s == null) return;
@@ -4825,7 +4830,7 @@ ${linkRastreio(e.codigo)}`),
     function textoWhats() {
       const L = lojaPDF(), comPreco = comPrecos();
       const prods = visiveis().filter(filtroExp);
-      const out = [`*${L.nome} — ${$("#eSoOferta").checked ? "Ofertas" : "Catálogo"}*`];
+      const out = [`*${L.nome} — ${tituloExp("Catálogo")}*`];
       if (comPreco) {
         const o = ePrecos(), { n: np } = cartaoCfg();
         out.push("_" + [o.atac && "A = atacado no Pix", o.vare && "V = varejo no Pix", o.cart && `C = no cartão${np > 1 ? ` (até ${np}x)` : ""}`].filter(Boolean).join(" | ") + "_");
