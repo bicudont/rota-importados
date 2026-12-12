@@ -1567,24 +1567,27 @@
     }
 
     // Pagamentos do cliente (pode pagar em partes), na moeda do pedido.
-    // Só controla os pedidos que têm pelo menos um pagamento lançado (os antigos ficam como estavam).
+    // Todo pedido fora de Orçamento (e que não seja cancelamento) é cobrado: sem pagamento lançado = devendo o total.
+    const ehOrc = (s) => /orcament/i.test(semAcS(s && s.nome) + " " + (s && s.id));
+    const cobraPed = (p) => { if (!p || !("status" in p)) return false; const s = stDe(p); return !ehOrc(s) && contaVenda(s); };
     function pagPedido(p) {
       const pags = p.pagamentos || [];
       const pago = Math.round(pags.reduce((s, x) => s + (x.valor || 0), 0) * 100) / 100;
       const total = p.total || 0;
       const falta = Math.round((total - pago) * 100) / 100;
-      return { pags, pago, falta, tem: pags.length > 0, quitado: pags.length > 0 && falta <= 0.005, aberto: pags.length > 0 && falta > 0.005 };
+      const tem = pags.length > 0 || cobraPed(p);
+      return { pags, pago, falta, tem, lanc: pags.length > 0, quitado: tem && falta <= 0.005, aberto: tem && falta > 0.005 };
     }
     function pagBadge(p) {
       const g = pagPedido(p);
       if (!g.tem) return "";
-      if (g.falta > 0.005) return `<span class="pg pg--falta" title="Pago ${moedaPed(g.pago, p.moeda)} de ${moedaPed(p.total, p.moeda)}">Falta ${moedaPed(g.falta, p.moeda)}</span>`;
+      if (g.falta > 0.005) return `<span class="pg pg--falta" title="Pago ${moedaPed(g.pago, p.moeda)} de ${moedaPed(p.total, p.moeda)}">${g.pago > 0 ? "Devendo" : "💰 Devendo"} ${moedaPed(g.falta, p.moeda)}</span>`;
       if (g.falta < -0.005) return `<span class="pg pg--mais" title="O cliente pagou mais que o total">Pago a mais ${moedaPed(-g.falta, p.moeda)}</span>`;
       return `<span class="pg pg--ok">✅ Quitado</span>`;
     }
     function pagamentosHTML(p) {
       const g = pagPedido(p);
-      if (!g.tem) return "";
+      if (!g.lanc) return "";
       return `<div class="order__items">${g.pags.map((x) => `<div><span>💰 ${dataBR(x.data)}${x.forma ? " · " + esc(x.forma) : ""}${x.obs ? ` <span class="muted">· ${esc(x.obs)}</span>` : ""}</span><span>${moedaPed(x.valor, p.moeda)}</span></div>`).join("")}
         <div><b>Pago ${moedaPed(g.pago, p.moeda)}</b><span>${pagBadge(p)}</span></div></div>`;
     }
@@ -1894,7 +1897,7 @@
       const loja = D.site.nome || (window.STORE && window.STORE.nome) || "Rota Importados";
       // Pagamentos em partes: cada valor recebido (data, forma, obs.), o total pago e o que falta
       const g = pagPedido(p);
-      const pags = !g.tem ? [] : [
+      const pags = !g.lanc ? [] : [
         "",
         "💰 *Pagamentos recebidos:*",
         ...g.pags.map((x) => `• ${dataBR(x.data)} — ${m(x.valor)}${x.forma ? ` (${x.forma})` : ""}${x.obs ? ` · ${x.obs}` : ""}`),
