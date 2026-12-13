@@ -4,152 +4,205 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>Grupo VIP de Ofertas · Rota Importados</title>
-  <meta name="description" content="Entre grátis no Grupo VIP da Rota Importados e receba as melhores ofertas de importados originais antes de todo mundo, direto no WhatsApp." />
+  <meta name="description" content="Perfumes árabes originais e importados com preços que só saem no Grupo VIP da Rota Importados. Entre grátis pelo WhatsApp." />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="Rota Importados" />
   <meta property="og:title" content="Grupo VIP de Ofertas · Rota Importados" />
-  <meta property="og:description" content="Ofertas exclusivas de importados originais, direto no seu WhatsApp. Entrada gratuita." />
-  <meta property="og:image" content="/img/apple-touch-icon.png" />
-  <meta name="theme-color" content="#001B50" />
+  <meta property="og:description" content="Preços de importados que você não vai acreditar. Entrada gratuita, direto no WhatsApp." />
+  <meta property="og:image" content="https://rotaimportados.com/img/vip-perfumes-banner.webp" />
+  <meta name="theme-color" content="#00123a" />
   <link rel="icon" type="image/png" href="/img/favicon.png" />
   <link rel="apple-touch-icon" href="/img/apple-touch-icon.png" />
+  <link rel="preload" as="image" href="/img/vip-perfumes-banner.webp" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700;800;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
 
   <!-- PIXEL DE ANÚNCIOS (opcional): cole aqui o código do Meta Pixel / Google Ads / TikTok.
        Ao clicar em "Entrar no grupo", a página dispara o evento "Lead" automaticamente. -->
 
   <style>
     :root {
-      --navy: #001b50; --navy-900: #00123a; --royal: #0055cc; --electric: #00b8ff;
-      --yellow: #ffd500; --orange: #ff8900; --whats: #007a2b; --whats-hover: #00662a; --whats-glow: #25d366;
+      --navy: #001b50; --navy-900: #00123a; --ink: #000a24; --royal: #0055cc; --electric: #00b8ff;
+      --yellow: #ffd500; --orange: #ff8900; --red: #ff3b30;
+      --whats: #007a2b; --whats-hover: #00662a;
       --bg: #f5f8fc; --surface: #fff; --text: #172338; --muted: #64748b; --line: #e2e8f0;
-      --on-dark: #b8c6e3;
+      --on-dark: #c3cfe8;
       --font-head: "Poppins", system-ui, sans-serif; --font: "Inter", system-ui, sans-serif;
-      --r: 14px; --r-lg: 20px;
-      --shadow: 0 16px 40px -14px rgba(0, 27, 80, .28);
+      --r: 14px; --r-lg: 22px;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html { scroll-behavior: smooth; }
-    body { font-family: var(--font); background: var(--bg); color: var(--text); line-height: 1.55; -webkit-font-smoothing: antialiased; }
+    body { font-family: var(--font); background: var(--bg); color: var(--text); line-height: 1.55; -webkit-font-smoothing: antialiased; overflow-x: hidden; }
     img, svg { display: block; }
     a { color: inherit; text-decoration: none; }
-    h1, h2, h3 { font-family: var(--font-head); line-height: 1.12; letter-spacing: -.015em; }
-    .wrap { width: min(1080px, 100% - 32px); margin-inline: auto; }
+    h1, h2, h3 { font-family: var(--font-head); line-height: 1.08; letter-spacing: -.02em; }
+    .wrap { width: min(1140px, 100% - 32px); margin-inline: auto; }
 
-    /* ---------- Botão principal ---------- */
+    /* ---------- Faixa de urgência ---------- */
+    .alert { background: var(--yellow); color: var(--ink); font-weight: 700; font-size: .84rem; text-align: center; padding: 9px 12px; letter-spacing: .01em; }
+    .alert b { background: var(--ink); color: var(--yellow); padding: 1px 7px; border-radius: 5px; margin-right: 4px; }
+
+    /* ---------- Botão ---------- */
     .cta {
       display: inline-flex; align-items: center; justify-content: center; gap: 10px;
-      background: var(--whats); color: #fff; font-family: var(--font-head); font-weight: 700; font-size: 1.08rem;
-      padding: 17px 28px; border-radius: 999px; min-height: 58px; width: 100%; max-width: 420px;
-      box-shadow: 0 10px 26px -8px rgba(0, 122, 43, .6);
-      transition: background .18s, transform .18s;
+      background: linear-gradient(180deg, #0a9a3a, var(--whats)); color: #fff;
+      font-family: var(--font-head); font-weight: 800; font-size: 1.12rem; letter-spacing: .01em; text-transform: uppercase;
+      padding: 18px 28px; border-radius: 14px; min-height: 62px; width: 100%; max-width: 440px;
+      box-shadow: 0 6px 0 #004d1b, 0 14px 30px -8px rgba(0, 122, 43, .7);
+      transition: transform .15s, box-shadow .15s, filter .15s;
     }
-    .cta:hover { background: var(--whats-hover); transform: translateY(-1px); }
-    .cta:focus-visible { outline: 3px solid var(--yellow); outline-offset: 3px; }
-    .cta svg { width: 24px; height: 24px; fill: currentColor; flex: none; }
-    .cta--pulse { animation: pulse 2.4s ease-out infinite; }
-    @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(37, 211, 102, .55); } 70% { box-shadow: 0 0 0 16px rgba(37, 211, 102, 0); } 100% { box-shadow: 0 0 0 0 rgba(37, 211, 102, 0); } }
-    @media (prefers-reduced-motion: reduce) { .cta--pulse { animation: none; } html { scroll-behavior: auto; } }
-    .cta-note { margin-top: 12px; font-size: .86rem; display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; }
+    .cta:hover { filter: brightness(1.08); transform: translateY(-2px); box-shadow: 0 8px 0 #004d1b, 0 18px 34px -8px rgba(0, 122, 43, .75); }
+    .cta:active { transform: translateY(4px); box-shadow: 0 2px 0 #004d1b, 0 8px 18px -8px rgba(0, 122, 43, .7); }
+    .cta:focus-visible { outline: 3px solid var(--yellow); outline-offset: 4px; }
+    .cta svg { width: 26px; height: 26px; fill: currentColor; flex: none; }
+    .cta--pulse { animation: pulse 2.2s ease-out infinite; }
+    @keyframes pulse { 0%, 100% { scale: 1; } 50% { scale: 1.035; } }
+    @media (prefers-reduced-motion: reduce) { .cta--pulse, .ticker__track { animation: none !important; } html { scroll-behavior: auto; } }
+    .cta-note { margin-top: 14px; font-size: .86rem; display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; }
     .cta-note span { display: inline-flex; align-items: center; gap: 5px; }
-    .cta-note svg { width: 15px; height: 15px; fill: currentColor; }
+    .cta-note svg { width: 15px; height: 15px; fill: var(--yellow); }
 
-    /* ---------- Topo ---------- */
-    .hero {
+    /* ---------- Topo com foto ---------- */
+    .hero { position: relative; color: #fff; background: var(--ink); overflow: hidden; isolation: isolate; }
+    .hero__bg { position: absolute; inset: 0; z-index: -2; }
+    .hero__bg img { width: 100%; height: 100%; object-fit: cover; object-position: 60% 50%; }
+    .hero::before {
+      content: ""; position: absolute; inset: 0; z-index: -1;
       background:
-        radial-gradient(900px 420px at 85% -10%, rgba(0, 184, 255, .28), transparent 60%),
-        radial-gradient(700px 380px at -10% 110%, rgba(0, 85, 204, .45), transparent 60%),
-        var(--navy);
-      color: #fff; padding: 22px 0 64px; overflow: hidden;
+        linear-gradient(180deg, rgba(0, 10, 36, .45) 0%, rgba(0, 10, 36, .72) 40%, var(--ink) 100%);
     }
-    .hero__top { display: flex; justify-content: center; margin-bottom: 34px; }
-    .hero__top a { display: inline-block; background: #fff; border-radius: 16px; padding: 6px 14px; box-shadow: 0 8px 20px -8px rgba(0, 0, 0, .4); }
-    .hero__top img { height: 58px; width: auto; }
-    .hero__grid { display: grid; gap: 40px; align-items: center; }
+    .hero__in { padding: 22px 0 56px; }
+    .hero__top { display: flex; justify-content: center; margin-bottom: 30px; }
+    .hero__top a { display: inline-block; background: #fff; border-radius: 16px; padding: 6px 14px; box-shadow: 0 8px 20px -8px rgba(0, 0, 0, .5); }
+    .hero__top img { height: 54px; width: auto; }
+    .hero__grid { display: grid; gap: 44px; align-items: center; }
     .hero__text { text-align: center; display: flex; flex-direction: column; align-items: center; }
     .badge {
-      display: inline-flex; align-items: center; gap: 8px; background: var(--yellow); color: var(--navy);
-      font-weight: 700; font-size: .8rem; letter-spacing: .06em; text-transform: uppercase;
-      padding: 7px 14px; border-radius: 999px; margin-bottom: 18px;
+      display: inline-flex; align-items: center; gap: 8px; background: var(--red); color: #fff;
+      font-weight: 800; font-size: .78rem; letter-spacing: .08em; text-transform: uppercase;
+      padding: 7px 14px; border-radius: 999px; margin-bottom: 18px; box-shadow: 0 6px 18px -6px rgba(255, 59, 48, .8);
     }
-    .hero h1 { font-size: clamp(2rem, 6.4vw, 3.4rem); font-weight: 800; color: #fff; }
-    .hero h1 em { font-style: normal; color: var(--yellow); }
-    .hero__sub { margin: 16px 0 28px; font-size: clamp(1.02rem, 2.4vw, 1.18rem); color: var(--on-dark); max-width: 520px; }
+    .badge i { width: 8px; height: 8px; border-radius: 50%; background: #fff; animation: blink 1.2s infinite; }
+    @keyframes blink { 50% { opacity: .2; } }
+    .hero h1 { font-size: clamp(2.2rem, 7.6vw, 4rem); font-weight: 900; color: #fff; text-shadow: 0 4px 30px rgba(0, 0, 0, .45); }
+    .hero h1 em { font-style: normal; color: var(--yellow); display: block; }
+    .hero__sub { margin: 18px 0 28px; font-size: clamp(1.04rem, 2.4vw, 1.2rem); color: var(--on-dark); max-width: 540px; }
     .hero__sub b { color: #fff; }
     .hero .cta-note { color: var(--on-dark); }
-    /* QR code: só no computador (no celular o botão já abre o WhatsApp) */
-    .qr { display: none; align-items: center; gap: 16px; margin-top: 26px; padding: 12px 18px 12px 12px; border-radius: 16px; background: rgba(255, 255, 255, .07); border: 1px solid rgba(255, 255, 255, .14); max-width: 420px; }
-    .qr img { width: 120px; height: 120px; background: #fff; padding: 8px; border-radius: 10px; flex: none; }
+
+    .qr { display: none; align-items: center; gap: 16px; margin-top: 26px; padding: 12px 18px 12px 12px; border-radius: 16px; background: rgba(255, 255, 255, .08); border: 1px solid rgba(255, 255, 255, .16); max-width: 440px; backdrop-filter: blur(6px); }
+    .qr img { width: 112px; height: 112px; background: #fff; padding: 6px; border-radius: 10px; flex: none; }
     .qr p { color: var(--on-dark); font-size: .9rem; text-align: left; }
     .qr b { color: #fff; display: block; margin-bottom: 2px; }
-    @media (min-width: 880px) and (hover: hover) { .qr { display: flex; } }
 
-    /* Mockup de celular com mensagens */
+    /* Celular com mensagens */
     .phone {
-      width: min(320px, 100%); margin-inline: auto; background: #0b1630; border-radius: 34px; padding: 12px;
-      box-shadow: 0 30px 60px -20px rgba(0, 0, 0, .55), inset 0 0 0 2px rgba(255, 255, 255, .08);
-      transform: rotate(2deg);
+      width: min(330px, 100%); margin-inline: auto; background: #0b1630; border-radius: 36px; padding: 11px;
+      box-shadow: 0 40px 80px -24px rgba(0, 0, 0, .8), inset 0 0 0 2px rgba(255, 255, 255, .1), 0 0 0 1px rgba(0, 0, 0, .4);
+      transform: rotate(3deg);
     }
-    .phone__screen { background: #e9e2d8; border-radius: 24px; overflow: hidden; }
+    .phone__screen { background: #e9e2d8; border-radius: 26px; overflow: hidden; }
     .phone__bar { background: #075e54; color: #fff; display: flex; align-items: center; gap: 10px; padding: 12px 14px; }
     .phone__avatar { width: 36px; height: 36px; border-radius: 50%; background: #fff; display: grid; place-items: center; overflow: hidden; flex: none; }
     .phone__avatar img { width: 30px; height: auto; }
     .phone__bar b { font-size: .92rem; display: block; line-height: 1.2; }
     .phone__bar small { font-size: .72rem; opacity: .8; }
     .chat { padding: 14px 12px 18px; display: grid; gap: 10px; }
-    .msg { background: #fff; color: #111; border-radius: 4px 12px 12px 12px; padding: 9px 11px 6px; font-size: .82rem; line-height: 1.4; max-width: 92%; box-shadow: 0 1px 1px rgba(0, 0, 0, .08); }
+    .msg { background: #fff; color: #111; border-radius: 4px 12px 12px 12px; padding: 9px 11px 6px; font-size: .82rem; line-height: 1.4; max-width: 94%; box-shadow: 0 1px 1px rgba(0, 0, 0, .08); }
     .msg b { color: #111; }
-    .msg .tag { display: inline-block; background: var(--yellow); color: var(--navy); font-weight: 700; font-size: .68rem; padding: 1px 6px; border-radius: 4px; margin-bottom: 4px; }
-    .msg .old { text-decoration: line-through; color: #888; }
-    .msg .new { color: var(--whats); font-weight: 700; }
+    .msg .tag { display: inline-block; background: var(--red); color: #fff; font-weight: 800; font-size: .66rem; padding: 2px 6px; border-radius: 4px; margin-bottom: 4px; letter-spacing: .04em; }
     .msg time { display: block; text-align: right; font-size: .64rem; color: #999; margin-top: 2px; }
     .msg--img { padding: 4px 4px 6px; }
-    .msg--img .ph { height: 92px; border-radius: 8px; background: linear-gradient(135deg, var(--royal), var(--electric)); display: grid; place-items: center; color: #fff; font-family: var(--font-head); font-weight: 800; font-size: 1.5rem; letter-spacing: .02em; }
-    .msg--img p { padding: 6px 7px 0; }
+    .offer { position: relative; height: 168px; border-radius: 9px; overflow: hidden; background: var(--ink); }
+    .offer img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 62%; opacity: .62; }
+    .offer__txt { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: flex-end; padding: 10px 12px; background: linear-gradient(180deg, transparent 30%, rgba(0, 10, 36, .9)); color: #fff; }
+    .offer__name { font-family: var(--font-head); font-weight: 800; font-size: 1.05rem; letter-spacing: .06em; text-transform: uppercase; }
+    .offer__price { font-family: var(--font-head); font-weight: 900; font-size: 2.1rem; line-height: 1; color: var(--yellow); display: flex; align-items: center; gap: 6px; }
+    .offer__price small { font-size: .9rem; font-weight: 700; color: #fff; }
+    .offer__wow { position: absolute; top: 8px; right: 8px; font-size: 2rem; line-height: 1; filter: drop-shadow(0 3px 6px rgba(0, 0, 0, .5)); animation: wow 1.6s ease-in-out infinite; }
+    @keyframes wow { 0%, 100% { transform: rotate(-8deg) scale(1); } 50% { transform: rotate(8deg) scale(1.15); } }
+    .msg--img p { padding: 7px 7px 0; }
+    /* Com a foto do produto (fundo branco): imagem inteira sobre fundo claro */
+    .offer--product { height: 236px; background: radial-gradient(circle at 50% 40%, #fff, #f1e6ef); }
+    .offer--product img { object-fit: contain; object-position: 50% 0; opacity: 1; padding: 4px 2px 66px; }
+    .offer--product .offer__txt { background: linear-gradient(180deg, transparent 66%, rgba(60, 0, 40, .94) 76%); }
+    .offer__name { font-size: .95rem; }
 
-    @media (min-width: 880px) {
-      .hero { padding: 26px 0 84px; }
-      .hero__top { justify-content: flex-start; margin-bottom: 46px; }
-      .hero__grid { grid-template-columns: 1.15fr .85fr; gap: 56px; }
+    @media (min-width: 900px) {
+      .hero::before { background: linear-gradient(90deg, rgba(0, 10, 36, .94) 0%, rgba(0, 10, 36, .82) 42%, rgba(0, 10, 36, .35) 100%), linear-gradient(180deg, transparent 70%, var(--ink)); }
+      .hero__in { padding: 26px 0 80px; }
+      .hero__top { justify-content: flex-start; margin-bottom: 44px; }
+      .hero__grid { grid-template-columns: 1.2fr .8fr; gap: 56px; }
       .hero__text { text-align: left; align-items: flex-start; }
       .hero .cta-note { justify-content: flex-start; }
     }
+    @media (min-width: 900px) and (hover: hover) { .qr { display: flex; } }
+
+    /* ---------- Faixa rolando ---------- */
+    .ticker { background: var(--royal); color: #fff; overflow: hidden; border-block: 3px solid var(--yellow); }
+    .ticker__track { display: flex; width: max-content; animation: roll 28s linear infinite; }
+    .ticker span { font-family: var(--font-head); font-weight: 800; text-transform: uppercase; letter-spacing: .04em; font-size: .95rem; padding: 12px 22px; white-space: nowrap; display: inline-flex; align-items: center; gap: 22px; }
+    .ticker span::after { content: "★"; color: var(--yellow); }
+    @keyframes roll { to { transform: translateX(-50%); } }
 
     /* ---------- Seções ---------- */
-    section { padding: 64px 0; }
-    .sec-head { text-align: center; max-width: 620px; margin: 0 auto 36px; }
-    .eyebrow { color: var(--royal); font-weight: 700; font-size: .8rem; letter-spacing: .1em; text-transform: uppercase; }
-    .sec-head h2 { font-size: clamp(1.6rem, 4.4vw, 2.3rem); color: var(--navy); margin-top: 8px; }
-    .sec-head p { color: var(--muted); margin-top: 10px; }
+    section { padding: 68px 0; }
+    .sec-head { text-align: center; max-width: 660px; margin: 0 auto 38px; }
+    .eyebrow { color: var(--royal); font-weight: 800; font-size: .8rem; letter-spacing: .12em; text-transform: uppercase; }
+    .sec-head h2 { font-size: clamp(1.75rem, 4.8vw, 2.6rem); color: var(--navy); margin-top: 8px; font-weight: 800; }
+    .sec-head h2 em { font-style: normal; color: var(--royal); }
+    .sec-head p { color: var(--muted); margin-top: 12px; font-size: 1.05rem; }
 
+    /* Vitrine */
+    .show { background: var(--ink); color: #fff; }
+    .show .eyebrow { color: var(--yellow); }
+    .show .sec-head h2 { color: #fff; }
+    .show .sec-head h2 em { color: var(--yellow); }
+    .show .sec-head p { color: var(--on-dark); }
+    .show__grid { display: grid; gap: 16px; }
+    @media (min-width: 820px) { .show__grid { grid-template-columns: 1.1fr 1fr; grid-template-rows: auto auto; } .card--big { grid-row: span 2; } }
+    .card { position: relative; border-radius: var(--r-lg); overflow: hidden; background: #0b1630; min-height: 260px; isolation: isolate; border: 1px solid rgba(255, 255, 255, .08); }
+    .card img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2; transition: transform .6s cubic-bezier(.2, .7, .3, 1); }
+    .card:hover img { transform: scale(1.05); }
+    .card::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, transparent 35%, rgba(0, 10, 36, .92) 100%); }
+    .card--big { min-height: 520px; }
+    .card--light { background: radial-gradient(circle at 50% 35%, #fff 0%, #e8eef8 100%); min-height: 330px; }
+    .card--light img { object-fit: contain; padding: 14px 14px 128px; }
+    .card--light::after { background: linear-gradient(180deg, transparent 55%, rgba(0, 10, 36, .95) 70%); }
+    .card__body { position: absolute; inset: auto 0 0 0; padding: 22px; }
+    .chip { display: inline-block; background: var(--yellow); color: var(--ink); font-weight: 800; font-size: .72rem; letter-spacing: .06em; text-transform: uppercase; padding: 4px 9px; border-radius: 6px; margin-bottom: 8px; }
+    .card h3 { font-size: clamp(1.3rem, 3vw, 1.7rem); font-weight: 800; color: #fff; }
+    .card p { color: var(--on-dark); font-size: .95rem; margin-top: 4px; max-width: 420px; }
+    .show__cta { display: flex; flex-direction: column; align-items: center; margin-top: 36px; }
+    .show__cta p { color: var(--on-dark); margin-top: 12px; font-size: .9rem; }
+
+    /* Benefícios */
     .benefits { display: grid; gap: 16px; grid-template-columns: 1fr; }
     @media (min-width: 620px) { .benefits { grid-template-columns: 1fr 1fr; } }
     @media (min-width: 960px) { .benefits { grid-template-columns: repeat(3, 1fr); } }
-    .benefit { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 24px; }
-    .benefit__ico { width: 48px; height: 48px; border-radius: 12px; display: grid; place-items: center; margin-bottom: 14px; background: #eef4ff; color: var(--royal); }
+    .benefit { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 24px; transition: transform .2s, box-shadow .2s; }
+    .benefit:hover { transform: translateY(-3px); box-shadow: 0 16px 34px -18px rgba(0, 27, 80, .35); }
+    .benefit__ico { width: 50px; height: 50px; border-radius: 14px; display: grid; place-items: center; margin-bottom: 14px; background: var(--navy); color: var(--yellow); }
     .benefit__ico svg { width: 26px; height: 26px; fill: currentColor; }
-    .benefit:nth-child(2) .benefit__ico, .benefit:nth-child(5) .benefit__ico { background: #fff7db; color: #b07800; }
-    .benefit:nth-child(3) .benefit__ico, .benefit:nth-child(6) .benefit__ico { background: #e7f8ed; color: var(--whats); }
-    .benefit h3 { font-size: 1.1rem; color: var(--navy); margin-bottom: 6px; }
+    .benefit h3 { font-size: 1.12rem; color: var(--navy); margin-bottom: 6px; font-weight: 700; }
     .benefit p { color: var(--muted); font-size: .95rem; }
 
     /* Como funciona */
     .how { background: var(--surface); border-block: 1px solid var(--line); }
-    .steps { display: grid; gap: 18px; counter-reset: s; max-width: 900px; margin-inline: auto; }
+    .steps { display: grid; gap: 18px; counter-reset: s; max-width: 920px; margin-inline: auto; }
     @media (min-width: 760px) { .steps { grid-template-columns: repeat(3, 1fr); } }
     .step { text-align: center; padding: 8px 10px; }
     .step::before {
       counter-increment: s; content: counter(s);
-      display: grid; place-items: center; width: 52px; height: 52px; margin: 0 auto 14px; border-radius: 50%;
-      background: var(--navy); color: var(--yellow); font-family: var(--font-head); font-weight: 800; font-size: 1.3rem;
+      display: grid; place-items: center; width: 56px; height: 56px; margin: 0 auto 14px; border-radius: 16px;
+      background: var(--yellow); color: var(--ink); font-family: var(--font-head); font-weight: 900; font-size: 1.4rem; transform: rotate(-4deg);
     }
-    .step h3 { color: var(--navy); font-size: 1.08rem; margin-bottom: 6px; }
+    .step h3 { color: var(--navy); font-size: 1.1rem; margin-bottom: 6px; }
     .step p { color: var(--muted); font-size: .95rem; }
 
-    /* Garantias */
-    .trust { display: grid; gap: 12px; max-width: 760px; margin-inline: auto; }
+    /* Confiança */
+    .trust { display: grid; gap: 12px; max-width: 780px; margin-inline: auto; }
     @media (min-width: 680px) { .trust { grid-template-columns: 1fr 1fr; } }
     .trust li { list-style: none; display: flex; gap: 12px; align-items: flex-start; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 16px 18px; }
     .trust svg { width: 22px; height: 22px; fill: var(--whats); flex: none; margin-top: 1px; }
@@ -157,7 +210,7 @@
     .trust span { color: var(--muted); font-size: .92rem; }
 
     /* FAQ */
-    .faq { max-width: 760px; margin-inline: auto; display: grid; gap: 10px; }
+    .faq { max-width: 780px; margin-inline: auto; display: grid; gap: 10px; }
     .faq details { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); }
     .faq summary { cursor: pointer; list-style: none; padding: 18px 52px 18px 20px; font-weight: 600; color: var(--navy); position: relative; }
     .faq summary::-webkit-details-marker { display: none; }
@@ -167,28 +220,29 @@
     .faq details p { padding: 0 20px 18px; color: var(--muted); }
 
     /* Chamada final */
-    .final { background: var(--navy); color: #fff; text-align: center; padding: 70px 0 80px; }
-    .final h2 { font-size: clamp(1.7rem, 4.8vw, 2.5rem); color: #fff; }
+    .final { position: relative; color: #fff; text-align: center; padding: 86px 0 92px; isolation: isolate; overflow: hidden; background: var(--ink); }
+    .final > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2; }
+    .final::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgba(0, 10, 36, .88), rgba(0, 10, 36, .8)); }
+    .final h2 { font-size: clamp(1.9rem, 5.4vw, 3rem); color: #fff; font-weight: 900; }
     .final h2 em { font-style: normal; color: var(--yellow); }
-    .final p { color: var(--on-dark); margin: 12px auto 28px; max-width: 520px; }
+    .final p { color: var(--on-dark); margin: 14px auto 30px; max-width: 540px; font-size: 1.08rem; }
     .final .cta-note { color: var(--on-dark); }
     .final__inner { display: flex; flex-direction: column; align-items: center; }
 
-    footer { background: var(--navy-900); color: var(--on-dark); text-align: center; font-size: .82rem; padding: 22px 0 28px; }
+    footer { background: var(--ink); color: var(--on-dark); text-align: center; font-size: .82rem; padding: 22px 0 28px; border-top: 1px solid rgba(255, 255, 255, .08); }
     footer a { color: #fff; text-decoration: underline; text-underline-offset: 3px; }
 
     /* Barra fixa no celular */
     .sticky {
-      position: fixed; inset: auto 0 0 0; z-index: 20; padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
-      background: rgba(255, 255, 255, .96); backdrop-filter: blur(8px); border-top: 1px solid var(--line);
-      transform: translateY(110%); transition: transform .25s ease;
-      display: flex; justify-content: center;
+      position: fixed; inset: auto 0 0 0; z-index: 20; padding: 10px 16px calc(12px + env(safe-area-inset-bottom));
+      background: rgba(0, 10, 36, .94); backdrop-filter: blur(8px); border-top: 2px solid var(--yellow);
+      transform: translateY(115%); transition: transform .25s ease; display: flex; justify-content: center;
     }
     .sticky.show { transform: none; }
-    .sticky .cta { min-height: 52px; padding: 13px 22px; font-size: 1rem; box-shadow: none; }
-    @media (min-width: 880px) { .sticky { display: none; } }
-    body.has-sticky footer { padding-bottom: 96px; }
-    @media (min-width: 880px) { body.has-sticky footer { padding-bottom: 28px; } }
+    .sticky .cta { min-height: 54px; padding: 13px 20px; font-size: 1rem; box-shadow: 0 4px 0 #004d1b; }
+    @media (min-width: 900px) { .sticky { display: none; } }
+    body.has-sticky footer { padding-bottom: 100px; }
+    @media (min-width: 900px) { body.has-sticky footer { padding-bottom: 28px; } }
   </style>
 </head>
 <body>
@@ -198,18 +252,21 @@
     <symbol id="i-lock" viewBox="0 0 24 24"><path d="M12 1a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-9a2 2 0 0 0-2-2h-1V6a5 5 0 0 0-5-5Zm-3 8V6a3 3 0 0 1 6 0v3H9Z"/></symbol>
   </svg>
 
+  <div class="alert"><b>VIP</b> Ofertas que NÃO aparecem no site · Entrada grátis pelo WhatsApp</div>
+
   <!-- ================= TOPO ================= -->
   <header class="hero">
-    <div class="wrap">
+    <div class="hero__bg"><img src="/img/vip-perfumes-banner.webp" alt="" width="1600" height="627" fetchpriority="high" /></div>
+    <div class="wrap hero__in">
       <div class="hero__top"><a href="/" aria-label="Rota Importados — ir para a loja"><img src="/img/logo.png" alt="Rota Importados" width="264" height="220" /></a></div>
 
       <div class="hero__grid">
         <div class="hero__text">
-          <span class="badge">★ Grupo VIP · Entrada gratuita</span>
-          <h1>As melhores ofertas de importados <em>chegam primeiro aqui.</em></h1>
-          <p class="hero__sub">Entre no <b>Grupo VIP da Rota Importados</b> e receba no seu WhatsApp promoções exclusivas, lançamentos e reposições <b>antes de todo mundo</b>.</p>
+          <span class="badge"><i></i> Grupo VIP · Entrada gratuita</span>
+          <h1>Preço de importado que você <em>não vai acreditar.</em></h1>
+          <p class="hero__sub">Perfumes árabes originais, eletrônicos e achados importados com <b>preços que só saem no Grupo VIP</b>. Entre grátis e pegue antes que acabe.</p>
           <a class="cta cta--pulse js-join" href="#" data-local="topo">
-            <svg aria-hidden="true"><use href="#i-whats"/></svg> Quero entrar no Grupo VIP
+            <svg aria-hidden="true"><use href="#i-whats"/></svg> Quero entrar agora
           </a>
           <div class="cta-note">
             <span><svg aria-hidden="true"><use href="#i-check"/></svg> 100% gratuito</span>
@@ -217,7 +274,7 @@
             <span><svg aria-hidden="true"><use href="#i-check"/></svg> Saia quando quiser</span>
           </div>
           <div class="qr">
-            <img src="/img/grupo-vip-qr.png?v=2" alt="QR code para entrar no Grupo VIP pelo WhatsApp" width="120" height="120" />
+            <img src="/img/grupo-vip-qr.png?v=3" alt="QR code para entrar no Grupo VIP pelo WhatsApp" width="112" height="112" />
             <p><b>Está no computador?</b>Aponte a câmera do celular para o QR code e entre direto pelo WhatsApp.</p>
           </div>
         </div>
@@ -230,8 +287,22 @@
             </div>
             <div class="chat">
               <div class="msg"><span class="tag">SÓ NO GRUPO</span><br />Oferta relâmpago liberada pra vocês! Corre que é por tempo limitado ⏳<time>09:12</time></div>
-              <div class="msg msg--img"><div class="ph">-30% OFF</div><p>Perfume importado original<br /><span class="old">R$ 459,90</span> <span class="new">R$ 319,90</span></p><time>09:13</time></div>
-              <div class="msg">🚨 <b>Chegou reposição!</b> Membros VIP têm prioridade na reserva. Chama no privado 👇<time>11:40</time></div>
+              <div class="msg msg--img">
+                <div class="offer" id="offerSabah">
+                  <!-- Foto do Sabah Al Ward: salve como img/vip-sabah.webp. Sem o arquivo, mostra a foto dos perfumes árabes. -->
+                  <img src="/img/vip-sabah.webp" alt="" width="640" height="544"
+                       onload="document.getElementById('offerSabah').classList.add('offer--product')"
+                       onerror="this.onerror=null;this.onload=null;this.src='/img/vip-perfumes-arabes.webp'" />
+                  <span class="offer__wow">😱</span>
+                  <div class="offer__txt">
+                    <span class="offer__name">Sabah Al Ward</span>
+                    <span class="offer__price"><small>por</small> R$ 50</span>
+                  </div>
+                </div>
+                <p>😱 <b>Al Wataniah Sabah Al Ward por R$ 50!</b> Isso mesmo. Chama no privado e garante o seu 👇</p>
+                <time>09:13</time>
+              </div>
+              <div class="msg">🚨 <b>Chegou reposição!</b> Membros VIP têm prioridade na reserva.<time>11:40</time></div>
             </div>
           </div>
         </div>
@@ -239,25 +310,73 @@
     </div>
   </header>
 
+  <div class="ticker" aria-hidden="true">
+    <div class="ticker__track">
+      <span>Perfumes árabes originais</span><span>Ofertas relâmpago</span><span>Preço só para membros</span><span>Eletrônicos importados</span><span>Reposição em primeira mão</span><span>Entrada grátis</span>
+      <span>Perfumes árabes originais</span><span>Ofertas relâmpago</span><span>Preço só para membros</span><span>Eletrônicos importados</span><span>Reposição em primeira mão</span><span>Entrada grátis</span>
+    </div>
+  </div>
+
   <main>
+    <!-- ================= VITRINE ================= -->
+    <section class="show">
+      <div class="wrap">
+        <div class="sec-head">
+          <span class="eyebrow">O que rola no grupo</span>
+          <h2>Os importados mais desejados, <em>com preço de VIP</em></h2>
+          <p>Todo dia tem coisa nova. Quem está no grupo vê primeiro — e paga menos.</p>
+        </div>
+        <div class="show__grid">
+          <article class="card card--big">
+            <img src="/img/vip-perfumes-arabes.webp" alt="Perfumes árabes originais: Lattafa Asad, Yara, Khamrah, Armaf Club de Nuit Sillage e Afnan 9pm" width="900" height="1153" loading="lazy" />
+            <div class="card__body">
+              <span class="chip">Mais procurados</span>
+              <h3>Perfumes árabes originais</h3>
+              <p>Lattafa, Armaf, Afnan, Al Haramain e muito mais — os queridinhos do momento com preço que só sai no grupo.</p>
+            </div>
+          </article>
+          <article class="card">
+            <img src="/img/vip-perfumes-banner.webp" alt="Linha de perfumes importados com caixas: Hawas Ice, Vulcan, Rayhaan, Liquid Brun, Khamrah, Asad e Yara" width="1600" height="627" loading="lazy" />
+            <div class="card__body">
+              <span class="chip">Lançamentos</span>
+              <h3>Novidades antes de todo mundo</h3>
+              <p>Chegou perfume novo? O grupo fica sabendo primeiro.</p>
+            </div>
+          </article>
+          <article class="card card--light">
+            <img src="/img/vip-robo-aspirador.webp" alt="Robô aspirador com base de autoesvaziamento" width="533" height="533" loading="lazy" />
+            <div class="card__body">
+              <span class="chip">Casa e tecnologia</span>
+              <h3>Eletrônicos importados</h3>
+              <p>Robôs aspiradores, gadgets e tecnologia com desconto de verdade.</p>
+            </div>
+          </article>
+        </div>
+        <div class="show__cta">
+          <a class="cta js-join" href="#" data-local="vitrine"><svg aria-hidden="true"><use href="#i-whats"/></svg> Quero ver as ofertas</a>
+          <p>É grátis. Você entra em 5 segundos.</p>
+        </div>
+      </div>
+    </section>
+
     <!-- ================= BENEFÍCIOS ================= -->
     <section id="beneficios">
       <div class="wrap">
         <div class="sec-head">
           <span class="eyebrow">Por que entrar</span>
-          <h2>O que você ganha sendo VIP</h2>
-          <p>Um grupo feito pra quem gosta de importado original pagando menos.</p>
+          <h2>Quem está fora <em>paga mais caro</em></h2>
+          <p>O Grupo VIP é onde saem as melhores condições da Rota Importados.</p>
         </div>
         <div class="benefits">
           <article class="benefit">
             <div class="benefit__ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.41 11.58 12.41 2.58A2 2 0 0 0 11 2H4a2 2 0 0 0-2 2v7c0 .55.22 1.05.59 1.42l9 9a2 2 0 0 0 2.82 0l7-7a2 2 0 0 0 0-2.84ZM6.5 8A1.5 1.5 0 1 1 8 6.5 1.5 1.5 0 0 1 6.5 8Z"/></svg></div>
             <h3>Preços exclusivos</h3>
-            <p>Ofertas e descontos que só os membros do grupo recebem — não aparecem no site nem nas redes.</p>
+            <p>Ofertas e descontos que só os membros recebem — não aparecem no site nem nas redes.</p>
           </article>
           <article class="benefit">
             <div class="benefit__ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2v11h3v9l7-12h-4l4-8H7Z"/></svg></div>
             <h3>Ofertas relâmpago</h3>
-            <p>Promoções por tempo limitado e estoque reduzido, avisadas em primeira mão no grupo.</p>
+            <p>Promoções por tempo limitado e estoque reduzido. Quem vê primeiro, leva.</p>
           </article>
           <article class="benefit">
             <div class="benefit__ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2Zm1 15h-2v-6h2Zm0-8h-2V7h2Z"/></svg></div>
@@ -267,17 +386,17 @@
           <article class="benefit">
             <div class="benefit__ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.65 6.35A7.96 7.96 0 0 0 12 4a8 8 0 1 0 7.73 10h-2.08A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35Z"/></svg></div>
             <h3>Aviso de reposição</h3>
-            <p>Aquele produto esgotou? No grupo você fica sabendo assim que ele volta.</p>
+            <p>Aquele perfume esgotou? No grupo você fica sabendo assim que ele volta.</p>
           </article>
           <article class="benefit">
             <div class="benefit__ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6h-2.18A3 3 0 0 0 12 3.24 3 3 0 0 0 6.18 6H4a2 2 0 0 0-2 2v2a1 1 0 0 0 1 1h8V8h2v3h8a1 1 0 0 0 1-1V8a2 2 0 0 0-2-2Zm-11 0a1 1 0 1 1 1-1 1 1 0 0 1-1 1Zm6 0a1 1 0 1 1 1-1 1 1 0 0 1-1 1ZM3 13v7a2 2 0 0 0 2 2h6v-9Zm10 9h6a2 2 0 0 0 2-2v-7h-8Z"/></svg></div>
-            <h3>Cupons e brindes</h3>
-            <p>Cupons de desconto e condições especiais liberadas só para quem está no VIP.</p>
+            <h3>Cupons e condições especiais</h3>
+            <p>Cupons de desconto e condições liberadas só para quem está no VIP.</p>
           </article>
           <article class="benefit">
             <div class="benefit__ico"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-whats"/></svg></div>
-            <h3>Atendimento direto</h3>
-            <p>Gostou de uma oferta? É só chamar a gente no WhatsApp e garantir o seu, sem complicação.</p>
+            <h3>Compra direto no WhatsApp</h3>
+            <p>Gostou? É só chamar a gente e garantir o seu, sem complicação.</p>
           </article>
         </div>
       </div>
@@ -288,12 +407,12 @@
       <div class="wrap">
         <div class="sec-head">
           <span class="eyebrow">Simples assim</span>
-          <h2>Como entrar no grupo</h2>
+          <h2>Entre em 5 segundos</h2>
         </div>
         <div class="steps">
-          <div class="step"><h3>Toque no botão</h3><p>Clique em “Entrar no Grupo VIP” aqui nesta página.</p></div>
-          <div class="step"><h3>Abra no WhatsApp</h3><p>O convite do grupo abre direto no seu WhatsApp.</p></div>
-          <div class="step"><h3>Aproveite as ofertas</h3><p>Pronto! Agora é só ficar de olho nas promoções.</p></div>
+          <div class="step"><h3>Toque no botão</h3><p>Clique em “Quero entrar agora” aqui nesta página.</p></div>
+          <div class="step"><h3>Abra no WhatsApp</h3><p>O convite abre direto no seu WhatsApp.</p></div>
+          <div class="step"><h3>Aproveite as ofertas</h3><p>Pronto! Agora é só ficar de olho e garantir as promoções.</p></div>
         </div>
       </div>
     </section>
@@ -333,9 +452,10 @@
 
     <!-- ================= CHAMADA FINAL ================= -->
     <section class="final">
+      <img src="/img/vip-perfumes-banner.webp" alt="" width="1600" height="627" loading="lazy" />
       <div class="wrap final__inner">
-        <h2>Pronto para pagar menos em <em>importados originais?</em></h2>
-        <p>Entre agora no Grupo VIP e não perca a próxima oferta.</p>
+        <h2>A próxima oferta pode sair <em>agora.</em></h2>
+        <p>Não fique de fora. Entre no Grupo VIP e seja o primeiro a ver.</p>
         <a class="cta cta--pulse js-join" href="#" data-local="final">
           <svg aria-hidden="true"><use href="#i-whats"/></svg> Entrar no Grupo VIP grátis
         </a>
@@ -355,7 +475,7 @@
     <a class="cta js-join" href="#" data-local="barra-fixa"><svg aria-hidden="true"><use href="#i-whats"/></svg> Entrar no Grupo VIP grátis</a>
   </div>
 
-  <script src="/js/config.js?v=vip3"></script>
+  <script src="/js/config.js?v=vip4"></script>
   <script>
     (function () {
       var S = window.STORE || {};
@@ -379,7 +499,7 @@
 
       document.getElementById("ano").textContent = new Date().getFullYear();
 
-      // Barra fixa no celular: aparece depois que o botão do topo sai da tela
+      // Barra fixa no celular: aparece depois que o botão do topo sai da tela (e some perto do botão final)
       var sticky = document.getElementById("sticky");
       var heroBtn = document.querySelector(".hero .js-join");
       var finalBtn = document.querySelector(".final .js-join");
