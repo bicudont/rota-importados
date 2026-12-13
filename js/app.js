@@ -445,10 +445,33 @@
   /* ---------- Busca: mesmo filtro do catálogo + sugestões ---------- */
   const input = $("#search"), suggest = $("#suggest");
   let sugIdx = -1, sugList = [];
-  const textoBusca = (p) => p._busca || (p._busca = norm(`${p.nome} ${p.marca} ${p.sku} ${p.tipo} ${p.sub} ${p.descricao} ${catName(p.categoria)}`));
+  // Texto de busca (só o começo da descrição: o nome já diz o essencial e o índice fica leve no celular)
+  const textoBusca = (p) => p._busca || (p._busca = norm(`${p.nome} ${p.marca} ${p.sku} ${p.tipo} ${p.sub} ${catName(p.categoria)} ${String(p.descricao || "").slice(0, 300)}`));
   // Termo normalizado com cache (o mesmo termo é comparado com todos os produtos)
   let qCache = [null, ""];
   const qNorm = (t) => (t === qCache[0] ? qCache[1] : (qCache = [t, norm(t)])[1]);
+  // Resultado da busca calculado uma vez por termo (e não a cada filtro/contagem).
+  // Se o termo novo continua o anterior ("sab" → "saba"), procura só entre os que já casaram.
+  let qAtual = null, qPool = [], qGen = 0;
+  function poolBusca(q) {
+    if (q === qAtual) return qPool;
+    const base = qAtual && q.startsWith(qAtual) ? qPool : PRODUTOS;
+    // Cada palavra pode estar em qualquer parte ("sabah lattafa" acha "Lattafa ... Sabah")
+    const pal = q.split(/\s+/).filter(Boolean);
+    qPool = base.filter((p) => { const t = textoBusca(p); return pal.every((w) => t.includes(w)); });
+    qGen++;
+    for (const p of qPool) p._qg = qGen;
+    qAtual = q;
+    return qPool;
+  }
+  // Prepara o índice de busca aos poucos, quando o navegador está livre (a 1ª busca no celular não trava)
+  (function prepararIndice(i = 0) {
+    const ocioso = window.requestIdleCallback || ((f) => setTimeout(() => f({ timeRemaining: () => 8 }), 50));
+    ocioso((d) => {
+      while (i < PRODUTOS.length && d.timeRemaining() > 2) for (const fim = Math.min(i + 200, PRODUTOS.length); i < fim; i++) textoBusca(PRODUTOS[i]);
+      if (i < PRODUTOS.length) prepararIndice(i);
+    });
+  })();
 
   function fecharSugestoes() {
     suggest.hidden = true;
@@ -461,7 +484,7 @@
     const termo = input.value.trim();
     const q = qNorm(termo);
     if (q.length < 2) return fecharSugestoes();
-    const todos = PRODUTOS.filter((p) => textoBusca(p).includes(q));
+    const todos = poolBusca(q);
     sugList = todos.slice(0, 6);
     sugIdx = -1;
     suggest.innerHTML = todos.length
@@ -488,6 +511,7 @@
   }
 
   let tBusca = 0;
+  const TOQUE = window.matchMedia && matchMedia("(pointer: coarse)").matches; // celular: espera um pouco mais entre as letras
   input.addEventListener("input", () => {
     // Espera uma pausa curta na digitação antes de filtrar (evita travar no celular)
     clearTimeout(tBusca);
@@ -500,7 +524,7 @@
         syncURL();
       }
       mostrarSugestoes();
-    }, 220);
+    }, TOQUE ? 320 : 220);
   });
   input.addEventListener("focus", mostrarSugestoes);
   input.addEventListener("keydown", (e) => {
@@ -530,12 +554,14 @@
       (ignorar === "disp" || !o.disp || !esgotado(p)) &&
       (ignorar === "oferta" || !o.oferta || ehOferta(p)) &&
       (ignorar === "mv" || !o.mv || ehMaisVendido(p)) &&
-      (!q || textoBusca(p).includes(q))
+      (!q || (poolBusca(q), p._qg === qGen))
     );
   };
+  // Com busca, as varreduras partem só dos produtos que casaram com o termo
+  const baseLista = () => { const q = qNorm(state.q); return q ? poolBusca(q) : PRODUTOS; };
 
   function filtered() {
-    let list = PRODUTOS.filter((p) => matches(p, state));
+    let list = baseLista().filter((p) => matches(p, state));
     const price = (p) => (p.preco == null ? Infinity : p.preco);
     if (state.sort === "menor") list = [...list].sort((a, b) => price(a) - price(b));
     if (state.sort === "maior") list = [...list].sort((a, b) => (b.preco ?? -1) - (a.preco ?? -1));
@@ -561,7 +587,7 @@
       if (cache[ign]) return cache[ign];
       const por = new Map();
       let total = 0;
-      for (const p of PRODUTOS) if (matches(p, state, ign)) { total++; const k = chave(p); por.set(k, (por.get(k) || 0) + 1); }
+      for (const p of baseLista()) if (matches(p, state, ign)) { total++; const k = chave(p); por.set(k, (por.get(k) || 0) + 1); }
       return (cache[ign] = { total, por });
     };
     const gCat = grupo("cat", (p) => p.categoria), gSub = grupo("sub", (p) => p.sub), gMarca = grupo("marca", (p) => p.marca);
@@ -575,6 +601,8 @@
     const opcao = (name, value, label, n, on) =>
       `<label class="fopt${n ? "" : " fopt--zero"}"><input type="radio" name="${name}" value="${esc(value)}"${on ? " checked" : ""} /><span>${esc(label)}</span><small>${n}</small></label>`;
 
+    // Só troca o HTML quando mudou (redesenhar 1.000+ marcas a cada letra travava o celular)
+    const html = (sel, h) => { const el = $(sel); if (el._h !== h) { el.innerHTML = h; el._h = h; } };
     $("#fCats").innerHTML = deptos.map((c) => opcao("fcat", c.id, c.nome, conta("cat", c.id === "todos" ? true : c.id), state.cat === c.id)).join("");
     // Subcategorias: só dentro de um departamento que tenha produtos com subcategoria
     const subs = subsDoDepto(state.cat);
@@ -583,9 +611,11 @@
       ? opcao("fsub", "", "Todas", conta("sub", true), !state.sub) + subs.map((s) => opcao("fsub", s, s, conta("sub", s), state.sub === s)).join("")
       : "";
     $("#fMarcasBox").hidden = marcas.length < 2;
-    $("#fMarcas").innerHTML =
+    // Com busca, lista só as marcas que têm resultado (e a marcada)
+    const marcasVis = state.q ? marcas.filter((m) => state.marca === m || conta("marca", m) > 0) : marcas;
+    html("#fMarcas",
       opcao("fmarca", "", "Todas as marcas", conta("marca", true), !state.marca) +
-      marcas.map((m) => opcao("fmarca", m, m, conta("marca", m), state.marca === m)).join("");
+      marcasVis.map((m) => opcao("fmarca", m, m, conta("marca", m), state.marca === m)).join(""));
     aplicarBuscaMarca();
     $("#fDispBox").hidden = !temEstoque;
     $("#fDisp").checked = state.disp;
