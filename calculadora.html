@@ -267,7 +267,7 @@
     var porML = function () { return 100; }; // seringa U-100: 1 mL = 100 unidades
     // Marca que a pessoa consegue ler na seringa: U-100 em unidades inteiras (abaixo de 1 un, 1 casa)
     var volf = function (v) { return nf(v, v < 0.01 ? 3 : 2); }; // volume em mL: 0,08 (3 casas só se for menor que 0,01)
-    var marca = function (un, cap) { return un < 0.95 ? nf(un, 1) : nf(Math.round(un), 0); };
+    var marcaSer = function (un, cap) { return un < 0.95 ? nf(un, 1) : nf(Math.round(un), 0); };
     var DOSES = { mg: [0.25, 0.5, 1, 1.7, 2, 2.5, 5, 7.5, 10, 12.5, 15], mcg: [100, 200, 250, 300, 500, 750, 1000, 1500, 2000] };
     var DILS = { po: [0.5, 1, 1.5, 2, 2.5, 3], liq: [0.4, 0.5, 0.6, 0.8, 1, 2] };
     var st = { frasco: 10, dil: 2, ser: 50, dose: 2.5, un: "mg", tipo: "po" };
@@ -336,7 +336,7 @@
         '<line x1="' + (x0 - 30) + '" y1="' + (y + h / 2) + '" x2="' + x0 + '" y2="' + (y + h / 2) + '" stroke="#c3cfe8" stroke-width="2"/>' + // agulha
         t +
         (un > 0 ? '<line x1="' + xm + '" y1="' + (y - 8) + '" x2="' + xm + '" y2="' + (y + h) + '" stroke="#fff" stroke-width="2.5"/>' +
-          '<text x="' + Math.min(Math.max(xm, x0 + 30), x1 - 30) + '" y="' + (y - 13) + '" fill="#fff" font-size="13" font-weight="700" text-anchor="middle" font-family="Inter,sans-serif">' + (over ? "passa de " + cap : "pare no " + marca(un, cap)) + "</text>" : "") +
+          '<text x="' + Math.min(Math.max(xm, x0 + 30), x1 - 30) + '" y="' + (y - 13) + '" fill="#fff" font-size="13" font-weight="700" text-anchor="middle" font-family="Inter,sans-serif">' + (over ? "passa de " + cap : "pare no " + marcaSer(un, cap)) + "</text>" : "") +
         "</svg>";
     }
 
@@ -355,9 +355,9 @@
       var vol = doseMg / conc;                      // mL por aplicação
       var un = vol * porML(st.ser);                 // unidades da seringa escolhida
       var rend = Math.floor(st.frasco / doseMg + 1e-9);
-      $("#rUn").textContent = marca(un, st.ser);
+      $("#rUn").textContent = marcaSer(un, st.ser);
       $("#rVol").textContent = "Volume exato: " + volf(vol) + " mL · dose de " + nf(st.dose) + " " + st.un;
-      var mostrado = marca(un, st.ser);
+      var mostrado = marcaSer(un, st.ser);
       $("#passos").innerHTML =
         "<li><span>Concentração: " + nf(st.frasco) + " mg ÷ " + nf(st.dil) + " mL = <b>" + nf(conc, 3) + " mg/mL</b></span></li>" +
         "<li><span>Volume da dose: " + nf(doseMg, 3) + " mg ÷ " + nf(conc, 3) + " mg/mL = <b>" + volf(vol) + " mL</b></span></li>" +
@@ -375,7 +375,7 @@
       lista.sort(function (a, b) { return a - b; });
       $("#tab").innerHTML = lista.map(function (d) {
         var dm = st.un === "mcg" ? d / 1000 : d, u = dm / conc * porML(st.ser), fora = u > st.ser || dm > st.frasco;
-        return '<tr class="' + (d === st.dose ? "atual" : "") + '"><td>' + nf(d) + " " + st.un + '</td><td class="' + (fora ? "fora" : "") + '">' + marca(u, st.ser) + (fora ? " (passa da seringa)" : "") + "</td><td>" + volf(dm / conc) + " mL</td></tr>";
+        return '<tr class="' + (d === st.dose ? "atual" : "") + '"><td>' + nf(d) + " " + st.un + '</td><td class="' + (fora ? "fora" : "") + '">' + marcaSer(u, st.ser) + (fora ? " (passa da seringa)" : "") + "</td><td>" + volf(dm / conc) + " mL</td></tr>";
       }).join("");
 
       try {
