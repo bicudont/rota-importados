@@ -78,6 +78,11 @@
     .res__big strong { font-family: var(--font-head); font-size: clamp(3rem, 11vw, 4.2rem); line-height: 1; }
     .res__big span { font-size: 1.1rem; color: #c3cfe8; font-weight: 600; }
     .res__vol { color: #c3cfe8; }
+    .conta { display: block; list-style: none; margin: 14px 0 0; padding: 12px 14px; border-radius: 12px; background: rgba(255,255,255,.06); counter-reset: p; font-size: .9rem; color: #c3cfe8; }
+    .conta::before { content: "Como foi calculado"; display: block; color: #fff; font-weight: 700; margin-bottom: 6px; }
+    .conta li { counter-increment: p; display: flex; width: auto; gap: 8px; padding: 4px 0; }
+    .conta li::before { content: counter(p); flex: none; width: 20px; height: 20px; border-radius: 50%; background: var(--yellow); color: var(--ink); font-weight: 800; font-size: .75rem; display: grid; place-items: center; }
+    .conta b { color: #fff; }
     .seringa { margin: 16px 0 6px; }
     .seringa svg { width: 100%; height: auto; display: block; }
     .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
@@ -196,7 +201,7 @@
       </section>
 
       <section class="card res" aria-live="polite" aria-label="Resultado">
-        <p class="res__lbl">Aspire até a marca</p>
+        <p class="res__lbl">Aspirar na seringa até a marca de</p>
         <div class="res__big"><strong id="rUn">–</strong><span>unidades</span></div>
         <p class="res__vol" id="rVol">Escolha os valores ao lado.</p>
         <div class="seringa" id="seringa" aria-hidden="true"></div>
@@ -205,6 +210,7 @@
           <div class="stat"><small>Doses por frasco</small><b id="rRend">–</b></div>
         </div>
         <p class="aviso" id="aviso"></p>
+        <ol class="conta" id="passos" aria-label="Como foi calculado"></ol>
         <div class="acoes">
           <button id="copiar" type="button">Copiar resultado</button>
           <button id="imprimir" type="button">Imprimir</button>
@@ -261,6 +267,9 @@
     } catch (e) {}
 
     var porML = function (cap) { return cap === 10 ? 10 : 100; }; // seringa de 1 mL com 10 unidades: 1 un = 0,1 mL
+    // Marca que a pessoa consegue ler na seringa: U-100 em unidades inteiras (abaixo de 1 un, 1 casa); seringa de 10 un em 2 casas
+    var volf = function (v) { return nf(v, v < 0.01 ? 3 : 2); }; // volume em mL: 0,08 (3 casas só se for menor que 0,01)
+    var marca = function (un, cap) { return cap === 10 ? nf(un, 2) : un < 0.95 ? nf(un, 1) : nf(Math.round(un), 0); };
     var DOSES = { mg: [0.25, 0.5, 1, 1.7, 2, 2.5, 5, 7.5, 10, 12.5, 15], mcg: [100, 200, 250, 300, 500, 750, 1000, 1500, 2000] };
     var DILS = { po: [0.5, 1, 1.5, 2, 2.5, 3], liq: [0.4, 0.5, 0.6, 0.8, 1, 2] };
     var st = { frasco: 10, dil: 2, ser: 50, dose: 2.5, un: "mg", tipo: "po" };
@@ -329,7 +338,7 @@
         '<line x1="' + (x0 - 30) + '" y1="' + (y + h / 2) + '" x2="' + x0 + '" y2="' + (y + h / 2) + '" stroke="#c3cfe8" stroke-width="2"/>' + // agulha
         t +
         (un > 0 ? '<line x1="' + xm + '" y1="' + (y - 8) + '" x2="' + xm + '" y2="' + (y + h) + '" stroke="#fff" stroke-width="2.5"/>' +
-          '<text x="' + Math.min(Math.max(xm, x0 + 30), x1 - 30) + '" y="' + (y - 13) + '" fill="#fff" font-size="13" font-weight="700" text-anchor="middle" font-family="Inter,sans-serif">' + (over ? "passa de " + cap : "pare no " + nf(un, cap === 10 ? 2 : 1)) + "</text>" : "") +
+          '<text x="' + Math.min(Math.max(xm, x0 + 30), x1 - 30) + '" y="' + (y - 13) + '" fill="#fff" font-size="13" font-weight="700" text-anchor="middle" font-family="Inter,sans-serif">' + (over ? "passa de " + cap : "pare no " + marca(un, cap)) + "</text>" : "") +
         "</svg>";
     }
 
@@ -341,15 +350,20 @@
       $("#vDil").textContent = st.dil > 0 ? nf(st.dil) + " mL" : "";
       if (!ok) {
         $("#rUn").textContent = "–"; $("#rVol").textContent = "Preencha os quatro passos.";
-        $("#rConc").textContent = "–"; $("#rRend").textContent = "–"; $("#seringa").innerHTML = seringaSVG(st.ser, 0); $("#tab").innerHTML = "";
+        $("#rConc").textContent = "–"; $("#rRend").textContent = "–"; $("#seringa").innerHTML = seringaSVG(st.ser, 0); $("#tab").innerHTML = ""; $("#passos").innerHTML = "";
         return;
       }
       var conc = st.frasco / st.dil;                // mg por mL
       var vol = doseMg / conc;                      // mL por aplicação
       var un = vol * porML(st.ser);                 // unidades da seringa escolhida
       var rend = Math.floor(st.frasco / doseMg + 1e-9);
-      $("#rUn").textContent = nf(un, Math.abs(un - Math.round(un)) < 0.005 * porML(st.ser) / 10 ? 0 : st.ser === 10 ? 2 : 1);
-      $("#rVol").textContent = "Volume: " + nf(vol, 3) + " mL · dose de " + nf(st.dose) + " " + st.un;
+      $("#rUn").textContent = marca(un, st.ser);
+      $("#rVol").textContent = "Volume exato: " + volf(vol) + " mL · dose de " + nf(st.dose) + " " + st.un;
+      var mostrado = marca(un, st.ser);
+      $("#passos").innerHTML =
+        "<li><span>Concentração: " + nf(st.frasco) + " mg ÷ " + nf(st.dil) + " mL = <b>" + nf(conc, 3) + " mg/mL</b></span></li>" +
+        "<li><span>Volume da dose: " + nf(doseMg, 3) + " mg ÷ " + nf(conc, 3) + " mg/mL = <b>" + volf(vol) + " mL</b></span></li>" +
+        "<li><span>Na seringa (" + (st.ser === 10 ? "1 mL = 10 un" : "U-100: 1 mL = 100 un") + "): " + (st.ser === 10 ? nf(vol, 3) : volf(vol)) + " mL × " + porML(st.ser) + " = <b>" + mostrado + " unidades</b>" + "</span></li>";
       $("#rConc").textContent = nf(conc, 3) + " mg/mL";
       $("#rRend").textContent = rend >= 1 ? rend + (rend === 1 ? " dose" : " doses") : "menos de 1";
       $("#seringa").innerHTML = seringaSVG(st.ser, un);
@@ -363,7 +377,7 @@
       lista.sort(function (a, b) { return a - b; });
       $("#tab").innerHTML = lista.map(function (d) {
         var dm = st.un === "mcg" ? d / 1000 : d, u = dm / conc * porML(st.ser), fora = u > st.ser || dm > st.frasco;
-        return '<tr class="' + (d === st.dose ? "atual" : "") + '"><td>' + nf(d) + " " + st.un + '</td><td class="' + (fora ? "fora" : "") + '">' + nf(u, st.ser === 10 ? 2 : 1) + (fora ? " (passa da seringa)" : "") + "</td><td>" + nf(dm / conc, 3) + " mL</td></tr>";
+        return '<tr class="' + (d === st.dose ? "atual" : "") + '"><td>' + nf(d) + " " + st.un + '</td><td class="' + (fora ? "fora" : "") + '">' + marca(u, st.ser) + (fora ? " (passa da seringa)" : "") + "</td><td>" + volf(dm / conc) + " mL</td></tr>";
       }).join("");
 
       try {
@@ -409,7 +423,7 @@
       var txt = "Calculadora de doses · Rota Importados\n" +
         "Frasco: " + nf(st.frasco) + " mg | " + (st.tipo === "liq" ? "Frasco líquido de " : "Diluente: ") + nf(st.dil) + " mL | Seringa " + (st.ser === 10 ? "de 1 mL (10 un)" : "U-100 de " + st.ser + " un") + "\n" +
         "Dose: " + nf(st.dose) + " " + st.un + "\n" +
-        "Aspirar até: " + $("#rUn").textContent + " unidades (" + $("#rVol").textContent.replace(/^Volume: /, "").split(" · ")[0] + ")\n" +
+        "Aspirar até: " + $("#rUn").textContent + " unidades (" + $("#rVol").textContent.replace(/^Volume exato: /, "").split(" · ")[0] + ")\n" +
         "Concentração: " + $("#rConc").textContent + " | Doses por frasco: " + $("#rRend").textContent + "\n" + location.href;
       var btn = this, fim = function () { btn.textContent = "Copiado!"; setTimeout(function () { btn.textContent = "Copiar resultado"; }, 1800); };
       if (navigator.clipboard) navigator.clipboard.writeText(txt).then(fim, function () { prompt("Copie o texto:", txt); });
