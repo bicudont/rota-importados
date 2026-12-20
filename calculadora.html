@@ -183,11 +183,10 @@
 
         <div class="step">
           <h2><b>3</b>Seringa</h2>
-          <div class="chips chips--4" data-grupo="ser">
+          <div class="chips chips--3" data-grupo="ser">
             <button class="chip" data-v="30">0,3 mL<small>30 unidades</small></button>
             <button class="chip" data-v="50">0,5 mL<small>50 unidades</small></button>
             <button class="chip" data-v="100">1 mL<small>100 unidades</small></button>
-            <button class="chip" data-v="10">1 mL<small>10 unidades</small></button>
           </div>
         </div>
 
@@ -237,7 +236,6 @@
       </div>
       <div class="faq">
         <details><summary>O que é seringa U-100?</summary><p>É a seringa de insulina em que 100 unidades equivalem a 1 mL. Cada unidade marcada vale 0,01 mL.</p></details>
-        <details><summary>E a seringa de 1 mL com 10 unidades?</summary><p>Nela cada unidade (traço maior) vale 0,1 mL. Escolha "1 mL · 10 unidades" no passo 3 e a calculadora mostra o resultado nessa escala (ex.: 3,3 unidades = 0,33 mL).</p></details>
         <details><summary>Usar mais ou menos diluente muda a dose?</summary><p>Não. A quantidade em mg no frasco é a mesma. Mais diluente deixa cada aplicação com mais volume (mais unidades na seringa); menos diluente deixa mais concentrado (menos unidades).</p></details>
         <details><summary>Por que a calculadora avisou que passou da seringa?</summary><p>A dose precisa de mais unidades do que a seringa escolhida comporta. Use uma seringa maior ou menos diluente para concentrar.</p></details>
         <details><summary>Meu frasco já vem líquido. Como uso?</summary><p>No passo 1 escolha "Já vem líquido" e, no passo 2, o volume que está no rótulo (ex.: 15 mg/0,5 mL → 0,5 mL). Não coloque diluente: a calculadora mostra direto quantas unidades aspirar.</p></details>
@@ -266,10 +264,10 @@
       if (wa) ["#waTop", "#waCta"].forEach(function (s) { $(s).href = "https://wa.me/" + wa + "?text=" + encodeURIComponent("Olá! Vim pela calculadora de doses do site."); });
     } catch (e) {}
 
-    var porML = function (cap) { return cap === 10 ? 10 : 100; }; // seringa de 1 mL com 10 unidades: 1 un = 0,1 mL
-    // Marca que a pessoa consegue ler na seringa: U-100 em unidades inteiras (abaixo de 1 un, 1 casa); seringa de 10 un em 2 casas
+    var porML = function () { return 100; }; // seringa U-100: 1 mL = 100 unidades
+    // Marca que a pessoa consegue ler na seringa: U-100 em unidades inteiras (abaixo de 1 un, 1 casa)
     var volf = function (v) { return nf(v, v < 0.01 ? 3 : 2); }; // volume em mL: 0,08 (3 casas só se for menor que 0,01)
-    var marca = function (un, cap) { return cap === 10 ? nf(un, 2) : un < 0.95 ? nf(un, 1) : nf(Math.round(un), 0); };
+    var marca = function (un, cap) { return un < 0.95 ? nf(un, 1) : nf(Math.round(un), 0); };
     var DOSES = { mg: [0.25, 0.5, 1, 1.7, 2, 2.5, 5, 7.5, 10, 12.5, 15], mcg: [100, 200, 250, 300, 500, 750, 1000, 1500, 2000] };
     var DILS = { po: [0.5, 1, 1.5, 2, 2.5, 3], liq: [0.4, 0.5, 0.6, 0.8, 1, 2] };
     var st = { frasco: 10, dil: 2, ser: 50, dose: 2.5, un: "mg", tipo: "po" };
@@ -281,7 +279,7 @@
       ["frasco", "dil", "ser", "dose"].forEach(function (k) { var v = parseFloat(String(q.get(k) || "").replace(",", ".")); if (v > 0) st[k] = v; });
       if (q.get("un") === "mcg") st.un = "mcg";
       if (q.get("liq") === "1") st.tipo = "liq";
-      if ([10, 30, 50, 100].indexOf(st.ser) < 0) st.ser = 50;
+      if ([30, 50, 100].indexOf(st.ser) < 0) st.ser = 50;
     } catch (e) {}
 
     function chipsDil() {
@@ -321,7 +319,7 @@
     function seringaSVG(cap, un) {
       var W = 520, x0 = 40, x1 = 470, y = 34, h = 34, len = x1 - x0;
       var fill = Math.max(0, Math.min(un, cap)) / cap * len;
-      var passo = cap === 10 ? 0.5 : cap === 100 ? 2 : 1, maior = cap === 100 ? 10 : cap === 10 ? 1 : 5;
+      var passo = cap === 100 ? 2 : 1, maior = cap === 100 ? 10 : 5;
       var t = "";
       for (var u = 0; u <= cap; u += passo) {
         var x = x0 + u / cap * len, big = u % maior === 0;
@@ -363,7 +361,7 @@
       $("#passos").innerHTML =
         "<li><span>Concentração: " + nf(st.frasco) + " mg ÷ " + nf(st.dil) + " mL = <b>" + nf(conc, 3) + " mg/mL</b></span></li>" +
         "<li><span>Volume da dose: " + nf(doseMg, 3) + " mg ÷ " + nf(conc, 3) + " mg/mL = <b>" + volf(vol) + " mL</b></span></li>" +
-        "<li><span>Na seringa (" + (st.ser === 10 ? "1 mL = 10 un" : "U-100: 1 mL = 100 un") + "): " + (st.ser === 10 ? nf(vol, 3) : volf(vol)) + " mL × " + porML(st.ser) + " = <b>" + mostrado + " unidades</b>" + "</span></li>";
+        "<li><span>Na seringa (U-100: 1 mL = 100 un): " + volf(vol) + " mL × " + porML(st.ser) + " = <b>" + mostrado + " unidades</b>" + "</span></li>";
       $("#rConc").textContent = nf(conc, 3) + " mg/mL";
       $("#rRend").textContent = rend >= 1 ? rend + (rend === 1 ? " dose" : " doses") : "menos de 1";
       $("#seringa").innerHTML = seringaSVG(st.ser, un);
@@ -421,7 +419,7 @@
 
     $("#copiar").addEventListener("click", function () {
       var txt = "Calculadora de doses · Rota Importados\n" +
-        "Frasco: " + nf(st.frasco) + " mg | " + (st.tipo === "liq" ? "Frasco líquido de " : "Diluente: ") + nf(st.dil) + " mL | Seringa " + (st.ser === 10 ? "de 1 mL (10 un)" : "U-100 de " + st.ser + " un") + "\n" +
+        "Frasco: " + nf(st.frasco) + " mg | " + (st.tipo === "liq" ? "Frasco líquido de " : "Diluente: ") + nf(st.dil) + " mL | Seringa U-100 de " + st.ser + " un" + "\n" +
         "Dose: " + nf(st.dose) + " " + st.un + "\n" +
         "Aspirar até: " + $("#rUn").textContent + " unidades (" + $("#rVol").textContent.replace(/^Volume exato: /, "").split(" · ")[0] + ")\n" +
         "Concentração: " + $("#rConc").textContent + " | Doses por frasco: " + $("#rRend").textContent + "\n" + location.href;
