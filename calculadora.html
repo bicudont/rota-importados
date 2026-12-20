@@ -58,10 +58,12 @@
     .chip[aria-pressed="true"] { background: var(--navy); color: #fff; border-color: var(--navy); }
     .chip[aria-pressed="true"] small { color: #c3cfe8; }
     .chips--3 { grid-template-columns: repeat(3, 1fr); }
+    .chips--2 { grid-template-columns: repeat(2, 1fr); margin-bottom: 10px; }
     .outro { display: none; margin-top: 8px; gap: 8px; align-items: center; }
     .outro.on { display: flex; }
     .outro input { flex: 1; min-width: 0; font: inherit; font-size: 1rem; padding: 10px 12px; border: 1.5px solid #bcd0ee; border-radius: 10px; }
     .outro span { color: var(--muted); font-weight: 600; }
+    .dica { font-size: .84rem; color: var(--muted); margin: -4px 0 10px; }
     .unid { display: inline-flex; background: #f1f5fb; border-radius: 999px; padding: 3px; margin-left: auto; }
     .unid button { border: 0; background: none; padding: 4px 12px; border-radius: 999px; font-size: .8rem; font-weight: 700; color: var(--muted); }
     .unid button[aria-pressed="true"] { background: var(--surface); color: var(--navy); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
@@ -151,6 +153,10 @@
       <section class="card" aria-label="Dados do cálculo">
         <div class="step">
           <h2><b>1</b>Conteúdo do frasco <span class="val" id="vFrasco"></span></h2>
+          <div class="chips chips--2" data-tipo-box role="group" aria-label="Como vem o frasco">
+            <button class="chip" data-tipo="po">Pó (precisa diluir)</button><button class="chip" data-tipo="liq">Já vem líquido</button>
+          </div>
+          <p class="dica" id="dicaTipo" style="margin-top:8px"></p>
           <div class="chips" data-grupo="frasco">
             <button class="chip" data-v="2">2 mg</button><button class="chip" data-v="5">5 mg</button>
             <button class="chip" data-v="10">10 mg</button><button class="chip" data-v="15">15 mg</button>
@@ -162,14 +168,10 @@
         </div>
 
         <div class="step">
-          <h2><b>2</b>Volume de diluente <span class="val" id="vDil"></span></h2>
-          <div class="chips" data-grupo="dil">
-            <button class="chip" data-v="0.5">0,5 mL</button><button class="chip" data-v="1">1 mL</button>
-            <button class="chip" data-v="1.5">1,5 mL</button><button class="chip" data-v="2">2 mL</button>
-            <button class="chip" data-v="2.5">2,5 mL</button><button class="chip" data-v="3">3 mL</button>
-            <button class="chip" data-v="outro">Outro</button>
-          </div>
-          <label class="outro" data-outro="dil"><input type="number" inputmode="decimal" min="0" step="any" placeholder="Ex.: 4" aria-label="Volume de diluente em mL" /><span>mL</span></label>
+          <h2><b>2</b><span id="tDil">Volume de diluente</span> <span class="val" id="vDil"></span></h2>
+          <p class="dica" id="dicaDil"></p>
+          <div class="chips" data-grupo="dil" id="chipsDil"></div>
+          <label class="outro" data-outro="dil"><input type="number" inputmode="decimal" min="0" step="any" placeholder="Ex.: 4" aria-label="Volume em mL" /><span>mL</span></label>
         </div>
 
         <div class="step">
@@ -228,6 +230,7 @@
         <details><summary>O que é seringa U-100?</summary><p>É a seringa de insulina em que 100 unidades equivalem a 1 mL. Cada unidade marcada vale 0,01 mL.</p></details>
         <details><summary>Usar mais ou menos diluente muda a dose?</summary><p>Não. A quantidade em mg no frasco é a mesma. Mais diluente deixa cada aplicação com mais volume (mais unidades na seringa); menos diluente deixa mais concentrado (menos unidades).</p></details>
         <details><summary>Por que a calculadora avisou que passou da seringa?</summary><p>A dose precisa de mais unidades do que a seringa escolhida comporta. Use uma seringa maior ou menos diluente para concentrar.</p></details>
+        <details><summary>Meu frasco já vem líquido. Como uso?</summary><p>No passo 1 escolha "Já vem líquido" e, no passo 2, o volume que está no rótulo (ex.: 15 mg/0,5 mL → 0,5 mL). Não coloque diluente: a calculadora mostra direto quantas unidades aspirar.</p></details>
         <details><summary>mg e mcg: qual a diferença?</summary><p>1 mg = 1.000 mcg. Se a prescrição estiver em mcg (por exemplo, 250 mcg), troque a unidade no passo 4.</p></details>
       </div>
     </section>
@@ -254,7 +257,8 @@
     } catch (e) {}
 
     var DOSES = { mg: [0.25, 0.5, 1, 1.7, 2, 2.5, 5, 7.5, 10, 12.5, 15], mcg: [100, 200, 250, 300, 500, 750, 1000, 1500, 2000] };
-    var st = { frasco: 10, dil: 2, ser: 50, dose: 2.5, un: "mg" };
+    var DILS = { po: [0.5, 1, 1.5, 2, 2.5, 3], liq: [0.4, 0.5, 0.6, 0.8, 1, 2] };
+    var st = { frasco: 10, dil: 2, ser: 50, dose: 2.5, un: "mg", tipo: "po" };
     var outro = { frasco: false, dil: false, dose: false };
 
     // Lê o estado salvo na URL (para compartilhar o cálculo)
@@ -262,8 +266,18 @@
       var q = new URLSearchParams(location.search);
       ["frasco", "dil", "ser", "dose"].forEach(function (k) { var v = parseFloat(String(q.get(k) || "").replace(",", ".")); if (v > 0) st[k] = v; });
       if (q.get("un") === "mcg") st.un = "mcg";
+      if (q.get("liq") === "1") st.tipo = "liq";
       if ([30, 50, 100].indexOf(st.ser) < 0) st.ser = 50;
     } catch (e) {}
+
+    function chipsDil() {
+      var liq = st.tipo === "liq";
+      $("#chipsDil").innerHTML = DILS[st.tipo].map(function (v) { return '<button class="chip" data-v="' + v + '">' + nf(v) + " mL</button>"; }).join("") + '<button class="chip" data-v="outro">Outro</button>';
+      $("#tDil").textContent = liq ? "Volume de líquido no frasco" : "Volume de diluente";
+      $("#dicaDil").textContent = liq ? "Veja no rótulo: ex. 15 mg/0,5 mL → escolha 0,5 mL." : "Quanto de água bacteriostática você vai colocar no frasco.";
+      $("#dicaTipo").textContent = liq ? "Frasco/ampola já pronto: não coloque diluente, só aspire a dose." : "Frasco com pó (liofilizado): precisa diluir antes de usar.";
+      document.querySelectorAll("[data-tipo]").forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.tipo === st.tipo ? "true" : "false"); });
+    }
 
     function chipsDose() {
       $("#chipsDose").innerHTML = DOSES[st.un].map(function (v) {
@@ -287,7 +301,7 @@
           if (outro[g] && !box.querySelector("input").value) box.querySelector("input").value = st[g];
         }
       });
-      document.querySelectorAll(".unid button").forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.un === st.un ? "true" : "false"); });
+      document.querySelectorAll(".unid button[data-un]").forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.un === st.un ? "true" : "false"); });
     }
 
     function seringaSVG(cap, un) {
@@ -348,13 +362,13 @@
       }).join("");
 
       try {
-        var p = new URLSearchParams({ frasco: st.frasco, dil: st.dil, ser: st.ser, dose: st.dose, un: st.un });
+        var p = new URLSearchParams({ frasco: st.frasco, dil: st.dil, ser: st.ser, dose: st.dose, un: st.un }); if (st.tipo === "liq") p.set("liq", "1");
         history.replaceState(null, "", location.pathname + "?" + p.toString());
       } catch (e) {}
     }
 
     document.addEventListener("click", function (e) {
-      var b = e.target.closest(".chip");
+      var b = e.target.closest(".chip:not([data-tipo])");
       if (b) {
         var g = b.parentNode.dataset.grupo;
         if (b.dataset.v === "outro") {
@@ -364,7 +378,13 @@
         } else { outro[g] = false; st[g] = parseFloat(b.dataset.v); marca(); }
         return calc();
       }
-      var u = e.target.closest(".unid button");
+      var t = e.target.closest("[data-tipo]");
+      if (t && t.dataset.tipo !== st.tipo) {
+        st.tipo = t.dataset.tipo;
+        if (!outro.dil) st.dil = st.tipo === "liq" ? 0.5 : 2;
+        chipsDil(); marca(); calc(); return;
+      }
+      var u = e.target.closest(".unid button[data-un]");
       if (u && u.dataset.un !== st.un) {
         // Converte a dose atual para a nova unidade
         st.dose = u.dataset.un === "mcg" ? Math.round(st.dose * 1000 * 1000) / 1000 : st.dose / 1000;
@@ -382,7 +402,7 @@
 
     $("#copiar").addEventListener("click", function () {
       var txt = "Calculadora de doses · Rota Importados\n" +
-        "Frasco: " + nf(st.frasco) + " mg | Diluente: " + nf(st.dil) + " mL | Seringa U-100 de " + st.ser + " un\n" +
+        "Frasco: " + nf(st.frasco) + " mg | " + (st.tipo === "liq" ? "Frasco líquido de " : "Diluente: ") + nf(st.dil) + " mL | Seringa U-100 de " + st.ser + " un\n" +
         "Dose: " + nf(st.dose) + " " + st.un + "\n" +
         "Aspirar até: " + $("#rUn").textContent + " unidades (" + $("#rVol").textContent.replace(/^Volume: /, "").split(" · ")[0] + ")\n" +
         "Concentração: " + $("#rConc").textContent + " | Doses por frasco: " + $("#rRend").textContent + "\n" + location.href;
@@ -392,7 +412,7 @@
     });
     $("#imprimir").addEventListener("click", function () { window.print(); });
 
-    chipsDose(); marca(); calc();
+    chipsDil(); chipsDose(); marca(); calc();
   })();
   </script>
 </body>
