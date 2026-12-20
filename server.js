@@ -121,6 +121,7 @@ http
     if (rel.startsWith("admin/api/")) return adminApi(req, res, rel.slice(10));
     if (rel === "api/pedido") return novoPedido(req, res);
     if (rel === "grupo-vip" || rel === "grupo-vip/") return sendFile(res, path.join(ROOT, "grupo-vip.html"), "no-cache", false, req); // landing page do Grupo VIP
+    if (rel === "calculadora" || rel === "calculadora/") return sendFile(res, path.join(ROOT, "calculadora.html"), "no-cache", false, req); // calculadora de doses (pública)
 
     if (rel === "data/loja.json") return sendLoja(req, res);
     if (rel === "data/site.json" && !fs.existsSync(F.site)) return json(res, 200, {}, { "Cache-Control": "no-cache" });

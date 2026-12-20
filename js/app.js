@@ -412,13 +412,14 @@
   const navMv = nMv ? `<li><a href="${hrefMv}" class="nav__link nav__link--mv" data-cat="__maisvendidos">Mais vendidos</a></li>` : "";
   const itMv = (cls) => (nMv ? `<li><a href="${hrefMv}" class="${cls} ${cls}--mv" data-cat="__maisvendidos"><span><i class="mv-star" aria-hidden="true">★</i>Mais vendidos</span><small>${nMv}</small></a></li>` : "");
   $("#navLinks").innerHTML = (nOfertas ? `<li><a href="${hrefOfertas}" class="nav__link nav__link--promo" data-cat="__ofertas">Ofertas</a></li>` : "") + navMv +
-    CATS.map((c) => `<li><a href="${catalogHref({ cat: c.id })}" class="nav__link" data-cat="${esc(c.id)}">${esc(c.nome)}</a></li>`).join("");
+    CATS.map((c) => `<li><a href="${catalogHref({ cat: c.id })}" class="nav__link" data-cat="${esc(c.id)}">${esc(c.nome)}</a></li>`).join("") +
+    `<li><a href="/calculadora" class="nav__link">Calculadora de doses</a></li>`;
   deptMenu.innerHTML = `<ul>${nOfertas ? `<li><a href="${hrefOfertas}" class="dept__item dept__item--promo" data-cat="__ofertas"><span><i class="promo-dot" aria-hidden="true"></i>Ofertas</span><small>${nOfertas}</small></a></li>` : ""}${itMv("dept__item")}${deptos
     .map((c) => `<li><a href="${catalogHref({ cat: c.id })}" class="dept__item" data-cat="${esc(c.id)}"><span>${esc(c.nome)}</span><small>${nDept(c.id)}</small></a></li>`)
     .join("")}</ul>`;
   $("#menuList").innerHTML = (nOfertas ? `<li><a href="${hrefOfertas}" class="menu__item menu__item--promo" data-cat="__ofertas"><span><i class="promo-dot" aria-hidden="true"></i>Ofertas</span><small>${nOfertas}</small></a></li>` : "") + itMv("menu__item") + deptos
     .map((c) => `<li><a href="${catalogHref({ cat: c.id })}" class="menu__item" data-cat="${esc(c.id)}"><span>${esc(c.nome)}</span><small>${nDept(c.id)}</small></a></li>`)
-    .join("");
+    .join("") + `<li><a href="/calculadora" class="menu__item"><span>🧮 Calculadora de doses</span></a></li>`;
 
   const setDept = (open) => {
     deptMenu.hidden = !open;

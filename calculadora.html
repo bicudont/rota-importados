@@ -1,0 +1,399 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Calculadora de Doses · Rota Importados</title>
+  <meta name="description" content="Calculadora de doses para seringa de insulina U-100: informe o conteúdo do frasco, o diluente e a dose, e veja até qual marca aspirar." />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Rota Importados" />
+  <meta property="og:title" content="Calculadora de Doses · Rota Importados" />
+  <meta property="og:description" content="Converta a dose em mg nas unidades da seringa U-100. Grátis e direto no celular." />
+  <meta name="theme-color" content="#00123a" />
+  <link rel="icon" type="image/png" href="/img/favicon.png" />
+  <link rel="apple-touch-icon" href="/img/apple-touch-icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --navy: #001b50; --ink: #000a24; --royal: #0055cc; --electric: #00b8ff;
+      --yellow: #ffd500; --orange: #ff8900; --red: #d92d20; --whats: #007a2b;
+      --bg: #f5f8fc; --surface: #fff; --text: #172338; --muted: #5b6b82; --line: #e2e8f0;
+      --font-head: "Poppins", system-ui, sans-serif; --font: "Inter", system-ui, sans-serif;
+      --r: 12px; --r-lg: 18px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: var(--font); background: var(--bg); color: var(--text); line-height: 1.5; -webkit-font-smoothing: antialiased; }
+    a { color: inherit; }
+    h1, h2, h3 { font-family: var(--font-head); line-height: 1.15; letter-spacing: -.01em; }
+    .wrap { width: min(1080px, 100% - 28px); margin-inline: auto; }
+    button { font: inherit; color: inherit; cursor: pointer; }
+    :focus-visible { outline: 3px solid var(--electric); outline-offset: 2px; }
+
+    /* Topo */
+    .top { background: var(--ink); color: #fff; }
+    .top .wrap { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; }
+    .top img { height: 46px; width: auto; display: block; }
+    .top nav { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+    .top nav a { text-decoration: none; font-weight: 600; font-size: .88rem; padding: 8px 12px; border-radius: 999px; border: 1px solid rgba(255,255,255,.22); }
+    .top nav a.wa { background: var(--whats); border-color: var(--whats); }
+    .head { background: linear-gradient(135deg, var(--navy), var(--royal)); color: #fff; padding: 26px 0 64px; }
+    .head small { display: inline-block; font-weight: 700; font-size: .74rem; letter-spacing: .08em; text-transform: uppercase; color: var(--yellow); margin-bottom: 6px; }
+    .head h1 { font-size: clamp(1.7rem, 4.5vw, 2.4rem); }
+    .head p { color: #d4def2; margin-top: 6px; max-width: 560px; }
+
+    /* Layout */
+    .grid { display: grid; grid-template-columns: 1.15fr 1fr; gap: 18px; margin-top: -44px; align-items: start; }
+    @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+    .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 18px; box-shadow: 0 10px 30px -18px rgba(0, 27, 80, .35); }
+    .step + .step { margin-top: 18px; padding-top: 18px; border-top: 1px dashed var(--line); }
+    .step h2 { font-size: 1rem; display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+    .step h2 b { flex: none; width: 26px; height: 26px; border-radius: 50%; background: var(--navy); color: var(--yellow); display: grid; place-items: center; font-size: .85rem; }
+    .step h2 span.val { margin-left: auto; font-family: var(--font); font-size: .85rem; color: var(--royal); font-weight: 700; }
+    .chips { display: grid; grid-template-columns: repeat(auto-fill, minmax(74px, 1fr)); gap: 8px; }
+    .chip { background: #f1f5fb; border: 1.5px solid transparent; border-radius: 10px; padding: 10px 6px; font-weight: 600; font-size: .92rem; min-height: 44px; }
+    .chip small { display: block; font-weight: 500; font-size: .72rem; color: var(--muted); }
+    .chip:hover { border-color: #bcd0ee; }
+    .chip[aria-pressed="true"] { background: var(--navy); color: #fff; border-color: var(--navy); }
+    .chip[aria-pressed="true"] small { color: #c3cfe8; }
+    .chips--3 { grid-template-columns: repeat(3, 1fr); }
+    .outro { display: none; margin-top: 8px; gap: 8px; align-items: center; }
+    .outro.on { display: flex; }
+    .outro input { flex: 1; min-width: 0; font: inherit; font-size: 1rem; padding: 10px 12px; border: 1.5px solid #bcd0ee; border-radius: 10px; }
+    .outro span { color: var(--muted); font-weight: 600; }
+    .unid { display: inline-flex; background: #f1f5fb; border-radius: 999px; padding: 3px; margin-left: auto; }
+    .unid button { border: 0; background: none; padding: 4px 12px; border-radius: 999px; font-size: .8rem; font-weight: 700; color: var(--muted); }
+    .unid button[aria-pressed="true"] { background: var(--surface); color: var(--navy); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+
+    /* Resultado */
+    .res { position: sticky; top: 12px; background: var(--ink); color: #fff; border-color: var(--ink); }
+    @media (max-width: 860px) { .res { position: static; } }
+    .res__lbl { font-size: .74rem; letter-spacing: .08em; text-transform: uppercase; color: var(--yellow); font-weight: 700; }
+    .res__big { display: flex; align-items: baseline; gap: 8px; margin: 4px 0 2px; }
+    .res__big strong { font-family: var(--font-head); font-size: clamp(3rem, 11vw, 4.2rem); line-height: 1; }
+    .res__big span { font-size: 1.1rem; color: #c3cfe8; font-weight: 600; }
+    .res__vol { color: #c3cfe8; }
+    .seringa { margin: 16px 0 6px; }
+    .seringa svg { width: 100%; height: auto; display: block; }
+    .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+    .stat { background: rgba(255,255,255,.07); border-radius: 12px; padding: 10px 12px; }
+    .stat small { color: #a9b8d6; font-size: .76rem; display: block; }
+    .stat b { font-size: 1.1rem; }
+    .aviso { margin-top: 12px; border-radius: 10px; padding: 10px 12px; font-size: .88rem; font-weight: 600; display: none; }
+    .aviso.on { display: block; }
+    .aviso--erro { background: #fde8e6; color: #8a1c13; }
+    .aviso--alerta { background: #fff4d6; color: #6b4a00; }
+    .acoes { display: flex; gap: 8px; margin-top: 14px; }
+    .acoes button { flex: 1; border: 1px solid rgba(255,255,255,.25); background: none; color: #fff; border-radius: 10px; padding: 10px; font-weight: 600; font-size: .9rem; }
+    .acoes button:hover { background: rgba(255,255,255,.08); }
+
+    /* Tabela */
+    .tabela { margin-top: 18px; }
+    .tabela h3 { font-size: 1rem; margin-bottom: 8px; }
+    table { width: 100%; border-collapse: collapse; font-size: .92rem; }
+    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+    th { font-size: .76rem; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+    tr.atual td { background: #eef5ff; font-weight: 700; }
+    td.fora { color: var(--red); }
+
+    /* Guia */
+    .guia { margin: 26px auto 10px; }
+    .guia h2 { font-size: 1.35rem; margin-bottom: 4px; }
+    .guia > p { color: var(--muted); margin-bottom: 14px; }
+    .passos { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+    .passo { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 14px; }
+    .passo b { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--yellow); color: var(--ink); font-size: .85rem; margin-bottom: 6px; }
+    .passo h3 { font-size: .98rem; margin-bottom: 4px; }
+    .passo p { font-size: .9rem; color: var(--muted); }
+    .faq { margin-top: 16px; display: grid; gap: 8px; }
+    .faq details { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 12px 14px; }
+    .faq summary { font-weight: 700; cursor: pointer; }
+    .faq p { margin-top: 6px; color: var(--muted); font-size: .92rem; }
+    .cta { display: flex; flex-wrap: wrap; gap: 10px; margin: 20px 0; }
+    .cta a { text-decoration: none; font-weight: 700; padding: 12px 18px; border-radius: 12px; background: var(--navy); color: #fff; }
+    .cta a.wa { background: var(--whats); }
+    .legal { font-size: .82rem; color: var(--muted); border-top: 1px solid var(--line); padding: 16px 0 30px; }
+
+    @media print {
+      .top, .head p, .guia, .cta, .acoes, .chips, .outro, .unid { display: none !important; }
+      body { background: #fff; }
+      .head { background: none; color: #000; padding: 0 0 10px; }
+      .grid { margin-top: 0; grid-template-columns: 1fr; }
+      .res { background: #fff; color: #000; border: 1px solid #000; }
+      .res__vol, .stat small, .res__big span { color: #333; }
+      .stat { background: #f3f3f3; }
+    }
+  </style>
+</head>
+<body>
+  <header class="top">
+    <div class="wrap">
+      <a href="/" aria-label="Rota Importados — ir para a loja"><img src="/img/logo.png" alt="Rota Importados" width="264" height="220" /></a>
+      <nav aria-label="Atalhos">
+        <a href="/">Loja</a>
+        <a href="/#/catalogo?cat=saude">Saúde</a>
+        <a class="wa" id="waTop" href="https://wa.me/5511972265396" target="_blank" rel="noopener">WhatsApp</a>
+      </nav>
+    </div>
+  </header>
+
+  <section class="head">
+    <div class="wrap">
+      <small>Reconstituição · Seringa U-100</small>
+      <h1>Calculadora de Doses</h1>
+      <p>Informe quanto tem no frasco, quanto diluente vai usar e a dose prescrita. A calculadora mostra até qual marca da seringa aspirar.</p>
+    </div>
+  </section>
+
+  <main class="wrap">
+    <div class="grid">
+      <section class="card" aria-label="Dados do cálculo">
+        <div class="step">
+          <h2><b>1</b>Conteúdo do frasco <span class="val" id="vFrasco"></span></h2>
+          <div class="chips" data-grupo="frasco">
+            <button class="chip" data-v="2">2 mg</button><button class="chip" data-v="5">5 mg</button>
+            <button class="chip" data-v="10">10 mg</button><button class="chip" data-v="15">15 mg</button>
+            <button class="chip" data-v="20">20 mg</button><button class="chip" data-v="30">30 mg</button>
+            <button class="chip" data-v="40">40 mg</button><button class="chip" data-v="60">60 mg</button>
+            <button class="chip" data-v="120">120 mg</button><button class="chip" data-v="outro">Outro</button>
+          </div>
+          <label class="outro" data-outro="frasco"><input type="number" inputmode="decimal" min="0" step="any" placeholder="Ex.: 25" aria-label="Conteúdo do frasco em mg" /><span>mg</span></label>
+        </div>
+
+        <div class="step">
+          <h2><b>2</b>Volume de diluente <span class="val" id="vDil"></span></h2>
+          <div class="chips" data-grupo="dil">
+            <button class="chip" data-v="0.5">0,5 mL</button><button class="chip" data-v="1">1 mL</button>
+            <button class="chip" data-v="1.5">1,5 mL</button><button class="chip" data-v="2">2 mL</button>
+            <button class="chip" data-v="2.5">2,5 mL</button><button class="chip" data-v="3">3 mL</button>
+            <button class="chip" data-v="outro">Outro</button>
+          </div>
+          <label class="outro" data-outro="dil"><input type="number" inputmode="decimal" min="0" step="any" placeholder="Ex.: 4" aria-label="Volume de diluente em mL" /><span>mL</span></label>
+        </div>
+
+        <div class="step">
+          <h2><b>3</b>Seringa de insulina U-100</h2>
+          <div class="chips chips--3" data-grupo="ser">
+            <button class="chip" data-v="30">0,3 mL<small>30 unidades</small></button>
+            <button class="chip" data-v="50">0,5 mL<small>50 unidades</small></button>
+            <button class="chip" data-v="100">1 mL<small>100 unidades</small></button>
+          </div>
+        </div>
+
+        <div class="step">
+          <h2><b>4</b>Dose por aplicação
+            <span class="unid" role="group" aria-label="Unidade da dose"><button data-un="mg" aria-pressed="true">mg</button><button data-un="mcg" aria-pressed="false">mcg</button></span>
+          </h2>
+          <div class="chips" data-grupo="dose" id="chipsDose"></div>
+          <label class="outro" data-outro="dose"><input type="number" inputmode="decimal" min="0" step="any" placeholder="Ex.: 3" aria-label="Dose por aplicação" /><span id="unOutro">mg</span></label>
+        </div>
+      </section>
+
+      <section class="card res" aria-live="polite" aria-label="Resultado">
+        <p class="res__lbl">Aspire até a marca</p>
+        <div class="res__big"><strong id="rUn">–</strong><span>unidades</span></div>
+        <p class="res__vol" id="rVol">Escolha os valores ao lado.</p>
+        <div class="seringa" id="seringa" aria-hidden="true"></div>
+        <div class="stats">
+          <div class="stat"><small>Concentração</small><b id="rConc">–</b></div>
+          <div class="stat"><small>Doses por frasco</small><b id="rRend">–</b></div>
+        </div>
+        <p class="aviso" id="aviso"></p>
+        <div class="acoes">
+          <button id="copiar" type="button">Copiar resultado</button>
+          <button id="imprimir" type="button">Imprimir</button>
+        </div>
+      </section>
+    </div>
+
+    <section class="card tabela" aria-label="Tabela de doses">
+      <h3>Doses próximas com esta diluição</h3>
+      <table>
+        <thead><tr><th>Dose</th><th>Unidades (U-100)</th><th>Volume</th></tr></thead>
+        <tbody id="tab"></tbody>
+      </table>
+    </section>
+
+    <section class="guia" id="guia">
+      <h2>Guia rápido de reconstituição</h2>
+      <p>Cuidados básicos para preparar e conservar o frasco.</p>
+      <div class="passos">
+        <div class="passo"><b>1</b><h3>Higiene</h3><p>Lave bem as mãos e passe álcool 70% na tampa de borracha do frasco antes de furar.</p></div>
+        <div class="passo"><b>2</b><h3>Diluente pela parede</h3><p>Encoste a agulha na parede de vidro e deixe o líquido escorrer devagar sobre o pó.</p></div>
+        <div class="passo"><b>3</b><h3>Sem chacoalhar</h3><p>Gire o frasco devagar até dissolver. Agitar com força pode estragar o conteúdo.</p></div>
+        <div class="passo"><b>4</b><h3>Geladeira</h3><p>Depois de reconstituído, guarde entre 2 °C e 8 °C. Não congele.</p></div>
+      </div>
+      <div class="faq">
+        <details><summary>O que é seringa U-100?</summary><p>É a seringa de insulina em que 100 unidades equivalem a 1 mL. Cada unidade marcada vale 0,01 mL.</p></details>
+        <details><summary>Usar mais ou menos diluente muda a dose?</summary><p>Não. A quantidade em mg no frasco é a mesma. Mais diluente deixa cada aplicação com mais volume (mais unidades na seringa); menos diluente deixa mais concentrado (menos unidades).</p></details>
+        <details><summary>Por que a calculadora avisou que passou da seringa?</summary><p>A dose precisa de mais unidades do que a seringa escolhida comporta. Use uma seringa maior ou menos diluente para concentrar.</p></details>
+        <details><summary>mg e mcg: qual a diferença?</summary><p>1 mg = 1.000 mcg. Se a prescrição estiver em mcg (por exemplo, 250 mcg), troque a unidade no passo 4.</p></details>
+      </div>
+    </section>
+
+    <div class="cta">
+      <a href="/#/catalogo?cat=saude">Ver produtos de Saúde</a>
+      <a class="wa" id="waCta" href="https://wa.me/5511972265396" target="_blank" rel="noopener">Tirar dúvidas no WhatsApp</a>
+    </div>
+
+    <p class="legal">Ferramenta apenas de conversão matemática, com finalidade informativa. Não substitui receita, orientação ou acompanhamento médico. Confira sempre a dose com o profissional de saúde responsável.</p>
+  </main>
+
+  <script src="/js/config.js"></script>
+  <script>
+  (function () {
+    "use strict";
+    var $ = function (s) { return document.querySelector(s); };
+    var nf = function (v, d) { return v.toLocaleString("pt-BR", { maximumFractionDigits: d == null ? 2 : d }); };
+
+    // WhatsApp da loja (config.js)
+    try {
+      var wa = String((window.STORE || {}).whatsapp || "").replace(/\D/g, "");
+      if (wa) ["#waTop", "#waCta"].forEach(function (s) { $(s).href = "https://wa.me/" + wa + "?text=" + encodeURIComponent("Olá! Vim pela calculadora de doses do site."); });
+    } catch (e) {}
+
+    var DOSES = { mg: [0.25, 0.5, 1, 1.7, 2, 2.5, 5, 7.5, 10, 12.5, 15], mcg: [100, 200, 250, 300, 500, 750, 1000, 1500, 2000] };
+    var st = { frasco: 10, dil: 2, ser: 50, dose: 2.5, un: "mg" };
+    var outro = { frasco: false, dil: false, dose: false };
+
+    // Lê o estado salvo na URL (para compartilhar o cálculo)
+    try {
+      var q = new URLSearchParams(location.search);
+      ["frasco", "dil", "ser", "dose"].forEach(function (k) { var v = parseFloat(String(q.get(k) || "").replace(",", ".")); if (v > 0) st[k] = v; });
+      if (q.get("un") === "mcg") st.un = "mcg";
+      if ([30, 50, 100].indexOf(st.ser) < 0) st.ser = 50;
+    } catch (e) {}
+
+    function chipsDose() {
+      $("#chipsDose").innerHTML = DOSES[st.un].map(function (v) {
+        return '<button class="chip" data-v="' + v + '">' + nf(v) + " " + st.un + "</button>";
+      }).join("") + '<button class="chip" data-v="outro">Outra</button>';
+      $("#unOutro").textContent = st.un;
+    }
+
+    function marca() {
+      ["frasco", "dil", "ser", "dose"].forEach(function (g) {
+        var temChip = false;
+        document.querySelectorAll('[data-grupo="' + g + '"] .chip').forEach(function (b) {
+          var on = b.dataset.v === "outro" ? !!outro[g] : !outro[g] && parseFloat(b.dataset.v) === st[g];
+          if (on) temChip = true;
+          b.setAttribute("aria-pressed", on ? "true" : "false");
+        });
+        var box = document.querySelector('[data-outro="' + g + '"]');
+        if (box) {
+          if (!temChip && !outro[g]) { outro[g] = true; return marca(); } // valor da URL sem botão próprio
+          box.classList.toggle("on", !!outro[g]);
+          if (outro[g] && !box.querySelector("input").value) box.querySelector("input").value = st[g];
+        }
+      });
+      document.querySelectorAll(".unid button").forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.un === st.un ? "true" : "false"); });
+    }
+
+    function seringaSVG(cap, un) {
+      var W = 520, x0 = 40, x1 = 470, y = 34, h = 34, len = x1 - x0;
+      var fill = Math.max(0, Math.min(un, cap)) / cap * len;
+      var passo = cap === 30 ? 1 : cap === 50 ? 1 : 2, maior = cap === 100 ? 10 : 5;
+      var t = "";
+      for (var u = 0; u <= cap; u += passo) {
+        var x = x0 + u / cap * len, big = u % maior === 0;
+        t += '<line x1="' + x + '" y1="' + y + '" x2="' + x + '" y2="' + (y + (big ? 14 : 7)) + '" stroke="#c3cfe8" stroke-width="' + (big ? 1.6 : 1) + '"/>';
+        if (big) t += '<text x="' + x + '" y="' + (y + h + 16) + '" fill="#a9b8d6" font-size="11" text-anchor="middle" font-family="Inter,sans-serif">' + u + "</text>";
+      }
+      var over = un > cap, cor = over ? "#ff6b5e" : "#ffd500";
+      var xm = x0 + fill;
+      return '<svg viewBox="0 0 ' + W + ' 100" role="img">' +
+        '<rect x="' + (x1) + '" y="' + (y + 12) + '" width="40" height="10" rx="3" fill="#5b6b82"/>' + // êmbolo
+        '<rect x="' + (x1 + 38) + '" y="' + (y - 4) + '" width="6" height="' + (h + 8) + '" rx="2" fill="#5b6b82"/>' +
+        '<rect x="' + x0 + '" y="' + y + '" width="' + fill + '" height="' + h + '" fill="' + cor + '" opacity=".9"/>' +
+        '<rect x="' + x0 + '" y="' + y + '" width="' + len + '" height="' + h + '" rx="4" fill="none" stroke="#c3cfe8" stroke-width="2"/>' +
+        '<line x1="' + (x0 - 30) + '" y1="' + (y + h / 2) + '" x2="' + x0 + '" y2="' + (y + h / 2) + '" stroke="#c3cfe8" stroke-width="2"/>' + // agulha
+        t +
+        (un > 0 ? '<line x1="' + xm + '" y1="' + (y - 8) + '" x2="' + xm + '" y2="' + (y + h) + '" stroke="#fff" stroke-width="2.5"/>' +
+          '<text x="' + Math.min(Math.max(xm, x0 + 30), x1 - 30) + '" y="' + (y - 13) + '" fill="#fff" font-size="13" font-weight="700" text-anchor="middle" font-family="Inter,sans-serif">' + (over ? "passa de " + cap : "pare no " + nf(un, 1)) + "</text>" : "") +
+        "</svg>";
+    }
+
+    function calc() {
+      var doseMg = st.un === "mcg" ? st.dose / 1000 : st.dose;
+      var ok = st.frasco > 0 && st.dil > 0 && doseMg > 0;
+      var aviso = $("#aviso"); aviso.className = "aviso"; aviso.textContent = "";
+      $("#vFrasco").textContent = st.frasco > 0 ? nf(st.frasco) + " mg" : "";
+      $("#vDil").textContent = st.dil > 0 ? nf(st.dil) + " mL" : "";
+      if (!ok) {
+        $("#rUn").textContent = "–"; $("#rVol").textContent = "Preencha os quatro passos.";
+        $("#rConc").textContent = "–"; $("#rRend").textContent = "–"; $("#seringa").innerHTML = seringaSVG(st.ser, 0); $("#tab").innerHTML = "";
+        return;
+      }
+      var conc = st.frasco / st.dil;                // mg por mL
+      var vol = doseMg / conc;                      // mL por aplicação
+      var un = vol * 100;                           // unidades U-100
+      var rend = Math.floor(st.frasco / doseMg + 1e-9);
+      $("#rUn").textContent = nf(un, Math.abs(un - Math.round(un)) < 0.05 ? 0 : 1);
+      $("#rVol").textContent = "Volume: " + nf(vol, 3) + " mL · dose de " + nf(st.dose) + " " + st.un;
+      $("#rConc").textContent = nf(conc, 3) + " mg/mL";
+      $("#rRend").textContent = rend >= 1 ? rend + (rend === 1 ? " dose" : " doses") : "menos de 1";
+      $("#seringa").innerHTML = seringaSVG(st.ser, un);
+
+      if (doseMg > st.frasco) { aviso.textContent = "A dose é maior do que todo o conteúdo do frasco. Confira os valores."; aviso.className = "aviso aviso--erro on"; }
+      else if (un > st.ser) { aviso.textContent = "A dose passa da capacidade da seringa de " + st.ser + " unidades. Use uma seringa maior ou menos diluente."; aviso.className = "aviso aviso--erro on"; }
+      else if (un < 2) { aviso.textContent = "Volume muito pequeno para medir com precisão. Use mais diluente para facilitar a leitura."; aviso.className = "aviso aviso--alerta on"; }
+
+      // Tabela: doses da lista + a dose escolhida
+      var lista = DOSES[st.un].slice(); if (lista.indexOf(st.dose) < 0) lista.push(st.dose);
+      lista.sort(function (a, b) { return a - b; });
+      $("#tab").innerHTML = lista.map(function (d) {
+        var dm = st.un === "mcg" ? d / 1000 : d, u = dm / conc * 100, fora = u > st.ser || dm > st.frasco;
+        return '<tr class="' + (d === st.dose ? "atual" : "") + '"><td>' + nf(d) + " " + st.un + '</td><td class="' + (fora ? "fora" : "") + '">' + nf(u, 1) + (fora ? " (passa da seringa)" : "") + "</td><td>" + nf(dm / conc, 3) + " mL</td></tr>";
+      }).join("");
+
+      try {
+        var p = new URLSearchParams({ frasco: st.frasco, dil: st.dil, ser: st.ser, dose: st.dose, un: st.un });
+        history.replaceState(null, "", location.pathname + "?" + p.toString());
+      } catch (e) {}
+    }
+
+    document.addEventListener("click", function (e) {
+      var b = e.target.closest(".chip");
+      if (b) {
+        var g = b.parentNode.dataset.grupo;
+        if (b.dataset.v === "outro") {
+          outro[g] = true; marca();
+          var inp = document.querySelector('[data-outro="' + g + '"] input'); inp.focus(); inp.select();
+          var v = parseFloat(String(inp.value).replace(",", ".")); st[g] = v > 0 ? v : 0;
+        } else { outro[g] = false; st[g] = parseFloat(b.dataset.v); marca(); }
+        return calc();
+      }
+      var u = e.target.closest(".unid button");
+      if (u && u.dataset.un !== st.un) {
+        // Converte a dose atual para a nova unidade
+        st.dose = u.dataset.un === "mcg" ? Math.round(st.dose * 1000 * 1000) / 1000 : st.dose / 1000;
+        st.un = u.dataset.un; outro.dose = DOSES[st.un].indexOf(st.dose) < 0;
+        var di = document.querySelector('[data-outro="dose"] input'); di.value = outro.dose ? st.dose : "";
+        chipsDose(); marca(); calc();
+      }
+    });
+    document.querySelectorAll(".outro input").forEach(function (inp) {
+      inp.addEventListener("input", function () {
+        var g = inp.closest(".outro").dataset.outro, v = parseFloat(String(inp.value).replace(",", "."));
+        st[g] = v > 0 ? v : 0; calc();
+      });
+    });
+
+    $("#copiar").addEventListener("click", function () {
+      var txt = "Calculadora de doses · Rota Importados\n" +
+        "Frasco: " + nf(st.frasco) + " mg | Diluente: " + nf(st.dil) + " mL | Seringa U-100 de " + st.ser + " un\n" +
+        "Dose: " + nf(st.dose) + " " + st.un + "\n" +
+        "Aspirar até: " + $("#rUn").textContent + " unidades (" + $("#rVol").textContent.replace(/^Volume: /, "").split(" · ")[0] + ")\n" +
+        "Concentração: " + $("#rConc").textContent + " | Doses por frasco: " + $("#rRend").textContent + "\n" + location.href;
+      var btn = this, fim = function () { btn.textContent = "Copiado!"; setTimeout(function () { btn.textContent = "Copiar resultado"; }, 1800); };
+      if (navigator.clipboard) navigator.clipboard.writeText(txt).then(fim, function () { prompt("Copie o texto:", txt); });
+      else prompt("Copie o texto:", txt);
+    });
+    $("#imprimir").addEventListener("click", function () { window.print(); });
+
+    chipsDose(); marca(); calc();
+  })();
+  </script>
+</body>
+</html>
