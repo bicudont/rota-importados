@@ -81,6 +81,9 @@ h1, h2, h3 { font-family: var(--font-head); line-height: 1.15; letter-spacing: -
 .topbar a { color: var(--on-dark-muted); transition: color var(--t); }
 .topbar a:hover { color: #fff; }
 .topbar__sep { width: 4px; height: 4px; border-radius: 50%; background: rgba(255, 255, 255, .3); }
+.topbar a.topbar__calc b { color: var(--yellow, #ffd500); }
+/* No celular a faixa fica em uma linha: saem pagamento e WhatsApp (o WhatsApp já tem botão no cabeçalho) */
+@media (max-width: 560px) { .topbar__pag, .topbar__pag + .topbar__sep, .topbar__wa, .topbar__calc + .topbar__sep { display: none; } }
 
 /* ---------- Cabeçalho (azul-marinho, fixo na rolagem) ---------- */
 .header {

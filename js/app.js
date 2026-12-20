@@ -387,8 +387,9 @@
   // Faixa superior: aviso do painel, formas de pagamento e atendimento pelo WhatsApp (a cotação do dólar é interna)
   {
     // Palavras-chave em branco (<b>), o restante no tom mais suave da faixa
-    const itens = [`<a href="${waLink(hello)}" target="_blank" rel="noopener">Atendimento pelo <b>WhatsApp</b></a>`];
-    if (PRODUTOS.some((p) => p.preco != null)) itens.unshift(`<span><b>Pix</b> ou <b>cartão</b>${CARTAO.n > 1 ? ` em até <b>${CARTAO.n}x</b>` : ""}</span>`);
+    const itens = [`<a href="${waLink(hello)}" target="_blank" rel="noopener" class="topbar__wa">Atendimento pelo <b>WhatsApp</b></a>`];
+    if (PRODUTOS.some((p) => p.preco != null)) itens.unshift(`<span class="topbar__pag"><b>Pix</b> ou <b>cartão</b>${CARTAO.n > 1 ? ` em até <b>${CARTAO.n}x</b>` : ""}</span>`);
+    itens.unshift(`<a href="/calculadora" class="topbar__calc">🧮 <b>Calculadora de Doses</b></a>`);
     // Aviso definido no painel (aba Banner)
     const fx = banner && banner.faixa;
     if (fx && fx.texto) {
