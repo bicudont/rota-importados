@@ -400,6 +400,23 @@
   }
 
   /* ---------- Navegação de departamentos (só os setores cadastrados) ---------- */
+  // Barra de departamentos em uma linha só, do tamanho da tela: mostra Ofertas, Mais vendidos e os
+  // departamentos principais (na ordem do painel) que couberem; o resto fica no botão "Departamentos".
+  function ajustarNav() {
+    const ul = $("#navLinks");
+    if (!ul) return;
+    const itens = [...ul.children];
+    itens.forEach((li) => (li.hidden = false));
+    if (!ul.clientWidth) return; // barra escondida
+    for (let i = itens.length - 1; i >= 0 && ul.scrollWidth > ul.clientWidth + 1; i--) {
+      if (itens[i].querySelector(".nav__link--promo, .nav__link--mv") && i > 0) continue; // Ofertas/Mais vendidos ficam por último
+      itens[i].hidden = true;
+    }
+    for (let i = itens.length - 1; i >= 0 && ul.scrollWidth > ul.clientWidth + 1; i--) itens[i].hidden = true;
+  }
+  let navT;
+  window.addEventListener("resize", () => { clearTimeout(navT); navT = setTimeout(ajustarNav, 120); });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(ajustarNav);
   const deptos = [{ id: "todos", nome: "Todos os produtos" }, ...CATS];
   const deptBtn = $("#deptBtn"), deptMenu = $("#deptMenu");
   const nDept = (id) => (id === "todos" ? PRODUTOS.length : qtd[id] || 0);
@@ -413,8 +430,8 @@
   const navMv = nMv ? `<li><a href="${hrefMv}" class="nav__link nav__link--mv" data-cat="__maisvendidos">Mais vendidos</a></li>` : "";
   const itMv = (cls) => (nMv ? `<li><a href="${hrefMv}" class="${cls} ${cls}--mv" data-cat="__maisvendidos"><span><i class="mv-star" aria-hidden="true">★</i>Mais vendidos</span><small>${nMv}</small></a></li>` : "");
   $("#navLinks").innerHTML = (nOfertas ? `<li><a href="${hrefOfertas}" class="nav__link nav__link--promo" data-cat="__ofertas">Ofertas</a></li>` : "") + navMv +
-    CATS.map((c) => `<li><a href="${catalogHref({ cat: c.id })}" class="nav__link" data-cat="${esc(c.id)}">${esc(c.nome)}</a></li>`).join("") +
-    `<li><a href="/calculadora" class="nav__link">Calculadora de doses</a></li>`;
+    CATS.map((c) => `<li><a href="${catalogHref({ cat: c.id })}" class="nav__link" data-cat="${esc(c.id)}">${esc(c.nome)}</a></li>`).join("");
+  ajustarNav();
   deptMenu.innerHTML = `<ul>${nOfertas ? `<li><a href="${hrefOfertas}" class="dept__item dept__item--promo" data-cat="__ofertas"><span><i class="promo-dot" aria-hidden="true"></i>Ofertas</span><small>${nOfertas}</small></a></li>` : ""}${itMv("dept__item")}${deptos
     .map((c) => `<li><a href="${catalogHref({ cat: c.id })}" class="dept__item" data-cat="${esc(c.id)}"><span>${esc(c.nome)}</span><small>${nDept(c.id)}</small></a></li>`)
     .join("")}</ul>`;

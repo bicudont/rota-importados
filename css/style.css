@@ -187,8 +187,14 @@ h1, h2, h3 { font-family: var(--font-head); line-height: 1.15; letter-spacing: -
 }
 .dept__item small { color: var(--muted); font-size: .78rem; background: var(--bg); border-radius: var(--r-pill); padding: 1px 8px; }
 .dept__item:hover, .dept__item.active { background: var(--royal-050); color: var(--royal); }
-.nav__links { list-style: none; display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; min-width: 0; }
-.nav__links::-webkit-scrollbar { display: none; }
+.nav__links { list-style: none; display: flex; gap: 4px; overflow: hidden; min-width: 0; flex: 1; }
+.nav__links > li[hidden] { display: none; }
+/* Calculadora fixa no fim da barra, sempre visível */
+.nav__calc {
+  flex: none; margin-left: auto; white-space: nowrap; padding: 7px 14px; border-radius: var(--r-pill);
+  background: var(--yellow); color: var(--navy-900); font-weight: 700; font-size: .88rem; transition: filter var(--t);
+}
+.nav__calc:hover { filter: brightness(1.06); }
 .nav__link {
   display: block; white-space: nowrap; padding: 6px 12px; border-radius: var(--r-sm);
   color: var(--on-dark-muted); font-size: .9rem; font-weight: 500; transition: color var(--t), background var(--t);
@@ -269,6 +275,20 @@ h1, h2, h3 { font-family: var(--font-head); line-height: 1.15; letter-spacing: -
 .grad { color: var(--yellow); }
 .hero__sub { color: var(--on-dark-muted); font-size: 1.1rem; max-width: 480px; }
 .hero__actions { display: flex; flex-wrap: wrap; gap: 12px; margin: 30px 0 36px; }
+.btn--calc { background: var(--yellow); color: var(--navy-900); font-weight: 700; }
+.btn--calc:hover { filter: brightness(1.06); }
+/* Faixa de destaque da Calculadora na página inicial */
+.calc-cta {
+  display: flex; align-items: center; gap: 16px; margin-top: var(--s-5); padding: 16px 20px; border-radius: var(--r-lg);
+  background: linear-gradient(135deg, var(--navy-900), var(--royal)); color: #fff; box-shadow: var(--shadow);
+  transition: transform var(--t), box-shadow var(--t);
+}
+.calc-cta:hover { transform: translateY(-2px); box-shadow: var(--shadow-lg); }
+.calc-cta__ico { flex: none; width: 52px; height: 52px; border-radius: 14px; background: var(--yellow); display: grid; place-items: center; font-size: 1.7rem; }
+.calc-cta__txt { flex: 1; min-width: 0; }
+.calc-cta__txt b { display: block; font: 700 1.15rem var(--font-head); }
+.calc-cta__txt small { display: block; color: var(--on-dark-muted); font-size: .88rem; margin-top: 2px; }
+.calc-cta__btn { flex: none; background: var(--yellow); color: var(--navy-900); font-weight: 700; padding: 10px 18px; border-radius: var(--r-pill); }
 .hero .btn--ghost { background: rgba(255, 255, 255, .08); border-color: rgba(255, 255, 255, .3); color: #fff; }
 .hero .btn--ghost:hover { background: rgba(255, 255, 255, .16); border-color: #fff; }
 .hero__stats { list-style: none; display: flex; gap: 32px; flex-wrap: wrap; }
@@ -721,7 +741,11 @@ h1, h2, h3 { font-family: var(--font-head); line-height: 1.15; letter-spacing: -
 
 /* ---------- Responsivo (1440 · 1024 · 768 · 390 · 360) ---------- */
 @media (max-width: 1024px) {
-  .nav { display: none; }
+  /* No celular/tablet a barra continua visível (uma linha): sem o botão Departamentos, que está no menu ☰ */
+  .nav .dept { display: none; }
+  .nav__inner { height: 42px; gap: 8px; }
+  .nav__link { padding: 6px 8px; font-size: .85rem; }
+  .nav__calc { padding: 6px 12px; font-size: .82rem; }
   .icon-btn.menu-btn { display: grid; }
   .header__inner { gap: var(--s-4); }
   .head-whats { padding: 6px; }
@@ -802,4 +826,12 @@ h1, h2, h3 { font-family: var(--font-head); line-height: 1.15; letter-spacing: -
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+@media (max-width: 560px) {
+  .nav__calc .nav__calc-x { display: none; }
+  .calc-cta { padding: 14px; gap: 12px; flex-wrap: wrap; }
+  .calc-cta__ico { width: 44px; height: 44px; font-size: 1.4rem; }
+  .calc-cta__txt b { font-size: 1.02rem; }
+  .calc-cta__btn { width: 100%; text-align: center; }
 }
