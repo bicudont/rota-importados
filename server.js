@@ -28,6 +28,7 @@ const TYPES = {
   ".webp": "image/webp",
   ".svg": "image/svg+xml",
   ".ico": "image/x-icon",
+  ".woff2": "font/woff2",
 };
 
 // Arquivos de dados. "privado/" nunca é servido ao público.
@@ -121,6 +122,8 @@ http
     if (rel.startsWith("admin/api/")) return adminApi(req, res, rel.slice(10));
     if (rel === "api/pedido") return novoPedido(req, res);
     if (rel === "grupo-vip" || rel === "grupo-vip/") return sendFile(res, path.join(ROOT, "grupo-vip.html"), "no-cache", false, req); // landing page do Grupo VIP
+    if (rel === "novo") return sendFile(res, path.join(ROOT, "novo.html"), "no-cache", false, req); // teste do visual novo (o site atual continua em /)
+    if (rel === "novo/") { res.writeHead(302, { Location: "/novo" }); return res.end(); }
     if (rel === "calculadora" || rel === "calculadora/") return sendFile(res, path.join(ROOT, "calculadora.html"), "no-cache", false, req); // calculadora de doses (pública)
 
     if (rel === "data/loja.json") return sendLoja(req, res);
