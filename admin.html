@@ -4055,8 +4055,8 @@ ${linkRastreio(e.codigo)}`),
     const LINK_AJUDA = { departamento: ["dlSetores", "Nome do departamento"], marca: ["dlMarcas", "Nome da marca"], produto: ["dlSkus", "SKU do produto"], whatsapp: ["", "Mensagem (opcional)"], url: ["", "https://…"] };
     const FORMATOS = {
       lado: ["Texto ao lado da imagem", "Fundo azul da loja com o texto à esquerda e a imagem à direita. Ideal: produto em PNG com fundo transparente ou foto quadrada (~1000×1000 px)."],
-      fundo: ["Texto sobre a imagem", "A imagem cobre o banner e o texto fica à esquerda sobre um escurecido. Ideal: imagem larga (~1920×800 px) com o assunto à direita."],
-      imagem: ["Só imagem (arte pronta)", "Mostra a arte inteira, sem texto do site; a imagem toda vira o link. Ideal: ~1920×640 px e, para celular, uma versão ~900×900 px."],
+      fundo: ["Texto sobre a imagem", "A imagem cobre o banner e o texto fica à esquerda sobre um escurecido. Ideal: imagem de ~1600×840 px com o assunto à direita."],
+      imagem: ["Só imagem (arte pronta)", "Mostra a arte inteira, sem texto do site; a imagem toda vira o link. Ideal: ~1600×840 px e, para celular, uma versão ~900×1100 px."],
     };
     let bnSujo = false;
     const novoSlide = () => ({ id: Math.random().toString(36).slice(2, 10), ativo: true, layout: "lado", etiqueta: "", titulo: "", subtitulo: "", btn1: { texto: "Ver catálogo", link: { tipo: "catalogo", valor: "" } }, btn2: { texto: "", link: { tipo: "nenhum", valor: "" } }, link: { tipo: "nenhum", valor: "" }, imagem: "", imagemCelular: "", alt: "" });

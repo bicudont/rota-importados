@@ -73,7 +73,7 @@ Pelo painel, em **Loja**, ou em **`js/config.js`** (valores padrão): nome, slog
 
 ## Visual
 
-- Cores, fontes, raios, sombras e tempos ficam no topo de **`css/style.css`** (variáveis `:root`).
+- Cores, fontes, raios, sombras e tempos ficam no topo de **`css/loja.css`** (variáveis `:root`).
 - Logo oficial em `img/logo.png` (gerado do arquivo original), ícones em `img/favicon.png` e `img/apple-touch-icon.png`.
 - Ao alterar CSS ou JS, aumente o número `?v=` nos links do `index.html` para os clientes receberem a versão nova.
 
