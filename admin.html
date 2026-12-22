@@ -1177,7 +1177,7 @@
           <output id="multRes" aria-live="polite" style="flex:1;min-width:0;font-weight:700;font-size:1.05rem"></output>
         </div>
         <hr style="border:0;border-top:1px solid var(--line);margin:16px 0" />
-        <label class="lbl" for="shopeeVal">🛒 Calculadora Shopee <span class="muted small">(+25% sobre o valor)</span></label>
+        <label class="lbl" for="shopeeVal">🛒 Calculadora Shopee <span class="muted small">(+25% sobre o valor, + R$ 5,00)</span></label>
         <div style="display:flex;gap:8px;align-items:center">
           <input class="field" id="shopeeVal" inputmode="decimal" autocomplete="off" placeholder="Valor (ex.: 100,00)" aria-label="Valor para calcular a Shopee" style="flex:1;min-width:0" />
           <b>+25% =</b>
@@ -3425,12 +3425,12 @@ ${linkRastreio(e.codigo)}`),
           ? (Math.round(a * b * 1e6) / 1e6).toLocaleString("pt-BR", { maximumFractionDigits: 6 }) : "";
       };
       ["#multA", "#multB"].forEach((c) => $(c).addEventListener("input", multiplicar));
-      // Shopee: valor informado + 25% (resultado na hora)
+      // Shopee: valor informado + 25% + R$ 5 fixos (resultado na hora)
       const shopee = () => {
         const v = numOuNull($("#shopeeVal").value), ok = v != null && Number.isFinite(v) && v >= 0;
-        const t = ok ? Math.round(v * 1.25 * 100) / 100 : null;
+        const t = ok ? Math.round(v * 125) / 100 + 5 : null;
         $("#shopeeRes").textContent = ok ? n2(t) : "";
-        $("#shopeeDet").textContent = ok ? `${n2(v)} + ${n2(Math.round(v * 25) / 100)} (25%) = ${n2(t)}` : $("#shopeeVal").value.trim() ? "Valor inválido. Use números, ex.: 150,50" : "";
+        $("#shopeeDet").textContent = ok ? `${n2(v)} + ${n2(Math.round(v * 25) / 100)} (25%) + ${n2(5)} (fixo) = ${n2(t)}` : $("#shopeeVal").value.trim() ? "Valor inválido. Use números, ex.: 150,50" : "";
       };
       $("#shopeeVal").addEventListener("input", shopee);
       $("#shopeeVal").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); shopee(); } }); // Enter não dispara a calculadora de %
